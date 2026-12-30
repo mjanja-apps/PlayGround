@@ -1,80 +1,43 @@
-/* Realm of Eldoria — Game Engine (production build)
-   Systems: state/save, resources, buildings, army, combat, quests, heroes, UI, audio, particles */
+/* Realm of Eldoria — Production Game Engine
+   Systems: state/save, resources, buildings w/ timers, army/marches,
+   world map, gathering, combat, quests, heroes, shields, notifications, UI, audio, particles */
 
-const STORAGE_KEY = 'eldoria_save_v2';
-const SAVE_VERSION = 2;
-const TICK_MS = 1000; // production heartbeat
+const STORAGE_KEY = 'eldoria_save_v3';
+const SAVE_VERSION = 3;
+const TICK_MS = 1000;
 
-/* ---------- Data ---------- */
 const RESOURCE_KEYS = ['food', 'wood', 'stone', 'gold'];
 const RESOURCE_ICONS = { food: '🌾', wood: '🪵', stone: '⛏️', gold: '💰' };
 const RESOURCE_NAMES = { food: 'Food', wood: 'Wood', stone: 'Stone', gold: 'Gold' };
 
+/* ---------- Building data ---------- */
 const BUILDING_DATA = {
-  keep: {
-    name: 'Royal Keep', icon: '🏰', produces: null,
-    baseCost: { wood: 20000, stone: 12000 }, costMul: 1.6,
-    maxLevel: 25, unlockLevel: 1,
-  },
-  farm: {
-    name: 'Farm', icon: '🌾', produces: 'food',
-    baseCost: { wood: 5000, stone: 2000 }, costMul: 1.55,
-    productionPerLevel: 480, maxLevel: 20, unlockLevel: 1,
-  },
-  lumberYard: {
-    name: 'Lumber Yard', icon: '🪵', produces: 'wood',
-    baseCost: { wood: 4000, stone: 1500 }, costMul: 1.55,
-    productionPerLevel: 390, maxLevel: 20, unlockLevel: 1,
-  },
-  stoneQuarry: {
-    name: 'Stone Quarry', icon: '⛏️', produces: 'stone',
-    baseCost: { wood: 6000, stone: 3000 }, costMul: 1.55,
-    productionPerLevel: 240, maxLevel: 18, unlockLevel: 1,
-  },
-  market: {
-    name: 'Market', icon: '🏪', produces: null,
-    baseCost: { wood: 9000, gold: 5000 }, costMul: 1.6,
-    productionPerLevel: 0, maxLevel: 15, unlockLevel: 4,
-  },
-  archeryRange: {
-    name: 'Archery Range', icon: '🏹', produces: null,
-    baseCost: { wood: 11000, stone: 6000 }, costMul: 1.6,
-    maxLevel: 16, unlockLevel: 5,
-  },
-  infirmary: {
-    name: 'Infirmary', icon: '🏥', produces: null,
-    baseCost: { wood: 3500, stone: 2500 }, costMul: 1.6,
-    maxLevel: 14, unlockLevel: 3,
-  },
-  barracks: {
-    name: 'Barracks', icon: '🛡️', produces: null,
-    baseCost: { wood: 7000, food: 6000 }, costMul: 1.6,
-    maxLevel: 15, unlockLevel: 6,
-  },
+  keep: { name: 'Royal Keep', icon: '🏰', produces: null, baseCost: { wood: 20000, stone: 12000 }, costMul: 1.6, baseTime: 90, timeMul: 1.5, maxLevel: 25, unlockLevel: 1 },
+  farm: { name: 'Farm', icon: '🌾', produces: 'food', baseCost: { wood: 5000, stone: 2000 }, costMul: 1.55, baseTime: 60, timeMul: 1.5, maxLevel: 20, unlockLevel: 1, prodPerLevel: 480 },
+  lumberYard: { name: 'Lumber Yard', icon: '🪵', produces: 'wood', baseCost: { wood: 4000, stone: 1500 }, costMul: 1.55, baseTime: 60, timeMul: 1.5, maxLevel: 20, unlockLevel: 1, prodPerLevel: 390 },
+  stoneQuarry: { name: 'Stone Quarry', icon: '⛏️', produces: 'stone', baseCost: { wood: 6000, stone: 3000 }, costMul: 1.55, baseTime: 60, timeMul: 1.5, maxLevel: 18, unlockLevel: 1, prodPerLevel: 240 },
+  market: { name: 'Market', icon: '🏪', produces: null, baseCost: { wood: 9000, gold: 5000 }, costMul: 1.6, baseTime: 100, timeMul: 1.5, maxLevel: 15, unlockLevel: 4 },
+  archeryRange: { name: 'Archery Range', icon: '🏹', produces: null, baseCost: { wood: 11000, stone: 6000 }, costMul: 1.6, baseTime: 110, timeMul: 1.5, maxLevel: 16, unlockLevel: 5 },
+  infirmary: { name: 'Infirmary', icon: '🏥', produces: null, baseCost: { wood: 3500, stone: 2500 }, costMul: 1.6, baseTime: 80, timeMul: 1.5, maxLevel: 14, unlockLevel: 3 },
+  barracks: { name: 'Barracks', icon: '🛡️', produces: null, baseCost: { wood: 7000, food: 6000 }, costMul: 1.6, baseTime: 100, timeMul: 1.5, maxLevel: 15, unlockLevel: 6 },
 };
 
 const TROOP_DATA = {
-  infantry: { name: 'Infantry', icon: '🛡️', cost: { food: 8000 }, count: 500, power: 1.0, unlockLevel: 1 },
-  archers:  { name: 'Archers',  icon: '🏹', cost: { wood: 11000 }, count: 400, power: 1.3, unlockLevel: 5 },
-  cavalry:  { name: 'Cavalry',  icon: '🐎', cost: { gold: 7000 }, count: 100, power: 2.1, unlockLevel: 8 },
+  infantry: { name: 'Infantry', icon: '🛡️', cost: { food: 8000 }, count: 500, power: 1.0, unlockLevel: 1, trainTime: 45 },
+  archers:  { name: 'Archers',  icon: '🏹', cost: { wood: 11000 }, count: 400, power: 1.3, unlockLevel: 5, trainTime: 55 },
+  cavalry:  { name: 'Cavalry',  icon: '🐎', cost: { gold: 7000 }, count: 100, power: 2.1, unlockLevel: 8, trainTime: 75 },
 };
 
 const RAID_TARGETS = [
-  { id: 'eldwood', name: 'Eldwood', icon: '🌲', level: 18, minPower: 600,
-    rewards: { food: 25000, wood: 20000, gold: 5000 }, xp: 12 },
-  { id: 'goblinFort', name: 'Goblin Fort', icon: '🏰', level: 20, minPower: 1400,
-    rewards: { food: 30000, stone: 25000, gold: 6000 }, xp: 16 },
-  { id: 'stonePeaks', name: 'Stone Peaks', icon: '⛰️', level: 24, minPower: 2600,
-    rewards: { food: 45000, wood: 35000, stone: 18000, gold: 9000 }, xp: 24 },
+  { id: 'eldwood', name: 'Eldwood', icon: '🌲', level: 18, minPower: 600, rewards: { food: 25000, wood: 20000, gold: 5000 }, xp: 12, time: 60 },
+  { id: 'goblinFort', name: 'Goblin Fort', icon: '🏰', level: 20, minPower: 1400, rewards: { food: 30000, stone: 25000, gold: 6000 }, xp: 16, time: 110 },
+  { id: 'stonePeaks', name: 'Stone Peaks', icon: '⛰️', level: 24, minPower: 2600, rewards: { food: 45000, wood: 35000, stone: 18000, gold: 9000 }, xp: 24, time: 180 },
 ];
 
 const HERO_DATA = [
-  { id: 'merlin', name: 'Merlin', icon: '🧙', role: 'Support', level: 24,
-    bonus: { food: 0.12, wood: 0.12, stone: 0.12, gold: 0.12 } },
-  { id: 'aldric', name: 'Aldric', icon: '🗡️', role: 'Infantry', level: 21,
-    bonus: { infantryPower: 0.18 } },
-  { id: 'sylva', name: 'Sylva', icon: '🏹', role: 'Ranged', level: 19,
-    bonus: { archersPower: 0.15 } },
+  { id: 'merlin', name: 'Merlin', icon: '🧙', role: 'Support', level: 24, bonus: { food: 0.12, wood: 0.12, stone: 0.12, gold: 0.12 } },
+  { id: 'aldric', name: 'Aldric', icon: '🗡️', role: 'Infantry', level: 21, bonus: { infantryPower: 0.18 } },
+  { id: 'sylva', name: 'Sylva', icon: '🏹', role: 'Ranged', level: 19, bonus: { archersPower: 0.15 } },
 ];
 
 const QUEST_TEMPLATES = [
@@ -83,7 +46,6 @@ const QUEST_TEMPLATES = [
   { id: 'royalUpgrade', name: 'Royal Upgrade', type: 'build', target: 'keep', need: 1, reward: { food: 10000, wood: 8000, xp: 20 }, repeatable: false },
 ];
 
-/* ---------- Default state ---------- */
 function defaultState() {
   return {
     version: SAVE_VERSION,
@@ -93,17 +55,24 @@ function defaultState() {
     xpToNext: 1000,
     resources: { food: 1820000, wood: 860000, stone: 428000, gold: 96400 },
     storageCap: { food: 2000000, wood: 1500000, stone: 1000000, gold: 500000 },
-    production: { food: 12400, wood: 8200, stone: 3100, gold: 2600 }, // per hour
+    production: { food: 1200, wood: 800, stone: 300, gold: 250 },
     buildings: {
       keep: { level: 12 }, farm: { level: 12 }, lumberYard: { level: 10 },
       stoneQuarry: { level: 9 }, market: { level: 4 }, archeryRange: { level: 5 },
       infirmary: { level: 3 }, barracks: { level: 1 },
     },
     army: { infantry: 12450, archers: 8200, cavalry: 3180 },
+    marching: {},          // troopType -> amount currently marching
     heroes: HERO_DATA.map(h => ({ id: h.id, unlocked: true })),
     quests: QUEST_TEMPLATES.map(q => ({ id: q.id, progress: 0, claimed: false })),
     raidsCompleted: 0,
     night: false,
+    shieldUntil: 0,
+    buildQueue: [],        // [{id, building, finish, troops}]
+    marches: [],           // [{id, type, targetId, targetName, troops, depart, arrive, status}]
+    mapResources: [],      // [{id, kind, x, y, amount, level}]
+    mapPlayers: [],        // [{id, name, x, y, power, shieldUntil}]
+    notifications: [],     // [{id, text, time, type}]
     lastSave: Date.now(),
   };
 }
@@ -115,24 +84,25 @@ class Game {
     this.ui = null;
     this.audio = null;
     this.particles = null;
+    this.map = null;
     this.lastTick = Date.now();
     this.activePanel = null;
     this.selectedRaid = null;
-    this.raidPopup = document.getElementById('raidPop');
-    this.raidBtn = document.getElementById('raidAction');
+    this.marchIdCounter = Date.now();
     this.init();
   }
 
   init() {
     this.load();
     this.startLoop();
+    this.generateMap();
   }
 
   start() {
-    // Called once UI/Audio/Particles are attached
     this.recomputeProduction();
     this.ui.renderAll();
     this.ui.switchPanel('castle');
+    this.map.render();
   }
 
   /* --- Save / Load --- */
@@ -141,30 +111,26 @@ class Game {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const data = JSON.parse(raw);
-      if (!data || data.version !== SAVE_VERSION) {
-        console.warn('Save version mismatch, resetting');
-        return;
-      }
+      if (!data || data.version !== SAVE_VERSION) return;
       this.state = { ...defaultState(), ...data };
-      // deep merge buildings/army/quests
       this.state.buildings = { ...defaultState().buildings, ...data.buildings };
       this.state.army = { ...defaultState().army, ...data.army };
-      this.state.quests = data.quests || defaultState().quests;
-      this.state.heroes = data.heroes || defaultState().heroes;
+      this.state.marching = { ...defaultState().marching, ...data.marching };
       this.state.resources = { ...defaultState().resources, ...data.resources };
       this.state.production = { ...defaultState().production, ...data.production };
-    } catch (e) {
-      console.error('Load failed', e);
-    }
+      this.state.buildQueue = data.buildQueue || [];
+      this.state.marches = data.marches || [];
+      this.state.notifications = data.notifications || [];
+      this.state.mapResources = data.mapResources || [];
+      this.state.mapPlayers = data.mapPlayers || [];
+      this.state.quests = data.quests || defaultState().quests;
+      this.state.heroes = data.heroes || defaultState().heroes;
+    } catch (e) { console.error('Load failed', e); }
   }
 
   save() {
     this.state.lastSave = Date.now();
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
-    } catch (e) {
-      console.error('Save failed', e);
-    }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state)); } catch (e) { console.error('Save failed', e); }
   }
 
   reset() {
@@ -172,17 +138,14 @@ class Game {
     this.state = defaultState();
     this.save();
     this.ui.renderAll();
+    this.map.render();
     this.ui.toast('Kingdom reset');
   }
 
   exportSave() {
-    const data = JSON.stringify(this.state, null, 2);
-    const blob = new Blob([data], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(this.state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'eldoria_save.json';
-    a.click();
+    const a = document.createElement('a'); a.href = url; a.download = 'eldoria_save.json'; a.click();
     URL.revokeObjectURL(url);
     this.ui.toast('Save exported');
   }
@@ -196,12 +159,14 @@ class Game {
         this.state = { ...defaultState(), ...data };
         this.state.buildings = { ...defaultState().buildings, ...data.buildings };
         this.state.army = { ...defaultState().army, ...data.army };
+        this.state.resources = { ...defaultState().resources, ...data.resources };
+        this.state.buildQueue = data.buildQueue || [];
+        this.state.marches = data.marches || [];
         this.save();
         this.ui.renderAll();
+        this.map.render();
         this.ui.toast('Save imported');
-      } catch (err) {
-        this.ui.toast('Invalid save file', 'error');
-      }
+      } catch (err) { this.ui.toast('Invalid save file', 'error'); }
     };
     reader.readAsText(file);
   }
@@ -209,41 +174,30 @@ class Game {
   /* --- Economy --- */
   recomputeProduction() {
     const s = this.state;
-    const base = { food: 1200, wood: 800, stone: 300, gold: 250 }; // per tick-ish scaled
     const b = s.buildings;
-    let p = { food: base.food, wood: base.wood, stone: base.stone, gold: base.gold };
-
-    // farm/lumber/quarry add per level
+    let p = { food: 1200, wood: 800, stone: 300, gold: 250 };
     p.food += (b.farm.level || 0) * 40;
     p.wood += (b.lumberYard.level || 0) * 35;
     p.stone += (b.stoneQuarry.level || 0) * 22;
     p.gold += (b.market.level || 0) * 18;
-
-    // hero bonuses
     const h = s.heroes.find(x => x.id === 'merlin');
     if (h && h.unlocked) {
       const bn = HERO_DATA.find(x => x.id === 'merlin').bonus;
-      p.food *= 1 + bn.food;
-      p.wood *= 1 + bn.wood;
-      p.stone *= 1 + bn.stone;
-      p.gold *= 1 + bn.gold;
+      p.food *= 1 + bn.food; p.wood *= 1 + bn.wood;
+      p.stone *= 1 + bn.stone; p.gold *= 1 + bn.gold;
     }
-
-    // scale to per-hour-ish for display; actual per-tick is divided below
     s.production = p;
-    this.ui.updateResources();
+    if (this.ui) this.ui.updateResources();
   }
 
   tick() {
     const now = Date.now();
-    const elapsed = (now - this.lastTick) / 1000; // seconds
+    const elapsed = (now - this.lastTick) / 1000;
     this.lastTick = now;
-    if (elapsed > 30) return; // tab was backgrounded
-
+    if (elapsed > 30) return;
     const s = this.state;
     const perSec = {};
     RESOURCE_KEYS.forEach(k => { perSec[k] = s.production[k] / 3600; });
-
     let changed = false;
     RESOURCE_KEYS.forEach(k => {
       const gain = perSec[k] * elapsed;
@@ -251,107 +205,136 @@ class Game {
       s.resources[k] = Math.min(cap, s.resources[k] + gain);
       changed = true;
     });
-
+    this.processBuildQueue();
+    this.processMarches();
     if (changed && this.ui) this.ui.updateResources();
+    if (this.ui) this.ui.updateTimers();
   }
 
   startLoop() {
     setInterval(() => this.tick(), TICK_MS);
-    // save periodically
     setInterval(() => this.save(), 30000);
   }
 
-  /* --- Helpers --- */
   format(n) {
     if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
     if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'K';
     return Math.floor(n).toString();
   }
 
+  formatTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+
   canAfford(cost) {
-    for (const [k, v] of Object.entries(cost)) {
-      if ((this.state.resources[k] || 0) < v) return false;
-    }
+    for (const [k, v] of Object.entries(cost)) if ((this.state.resources[k] || 0) < v) return false;
     return true;
   }
 
-  spend(cost) {
-    for (const [k, v] of Object.entries(cost)) {
-      this.state.resources[k] -= v;
-    }
-  }
-
+  spend(cost) { for (const [k, v] of Object.entries(cost)) this.state.resources[k] -= v; }
   gain(resources) {
-    for (const [k, v] of Object.entries(resources)) {
-      this.state.resources[k] = Math.min(this.state.storageCap[k], (this.state.resources[k] || 0) + v);
-    }
+    const s = this.state;
+    for (const [k, v] of Object.entries(resources)) s.resources[k] = Math.min(s.storageCap[k], (s.resources[k] || 0) + v);
   }
 
   addXP(amount) {
     const s = this.state;
     s.xp += amount;
     while (s.xp >= s.xpToNext && s.level < 60) {
-      s.xp -= s.xpToNext;
-      s.level += 1;
+      s.xp -= s.xpToNext; s.level += 1;
       s.xpToNext = Math.floor(1000 * Math.pow(1.15, s.level - 1));
-      this.ui.toast('Level up! You are now LV ' + s.level, 'success');
-      this.unlockForLevel(s.level);
+      if (this.ui) this.ui.toast('Level up! LV ' + s.level, 'success');
     }
-    this.ui.updateXP();
+    if (this.ui) this.ui.updateXP();
   }
 
-  unlockForLevel(level) {
-    // nothing strict yet; building costs/gates handle it
+  notify(text, type = 'info') {
+    const s = this.state;
+    s.notifications.unshift({ id: Date.now() + Math.random(), text, time: Date.now(), type });
+    if (s.notifications.length > 200) s.notifications = s.notifications.slice(0, 200);
+    if (this.ui) this.ui.renderNotifications();
   }
 
-  /* --- Buildings --- */
+  /* --- Build queue --- */
   buildingCost(key) {
     const b = this.state.buildings[key];
     const d = BUILDING_DATA[key];
-    const lvl = b ? b.level : 0;
+    if (!b || !d) return null;
+    const lvl = b.level;
     if (lvl >= d.maxLevel) return null;
     const next = lvl + 1;
     const cost = {};
-    for (const [rk, rv] of Object.entries(d.baseCost)) {
-      cost[rk] = Math.floor(rv * Math.pow(d.costMul, lvl));
-    }
-    return { level: next, cost, data: d };
+    for (const [rk, rv] of Object.entries(d.baseCost)) cost[rk] = Math.floor(rv * Math.pow(d.costMul, lvl));
+    const time = Math.floor(d.baseTime * Math.pow(d.timeMul, lvl));
+    return { level: next, cost, time, data: d };
   }
 
-  upgradeBuilding(key) {
-    const b = this.state.buildings[key];
+  isBuildingBusy(key) {
+    return this.state.buildQueue.some(q => q.building === key && q.status === 'building');
+  }
+
+  startUpgrade(key) {
+    const s = this.state;
     const d = BUILDING_DATA[key];
-    if (!b || !d) return { ok: false, msg: 'Unknown building' };
-    if (b.level >= d.maxLevel) return { ok: false, msg: 'Max level' };
-    if (this.state.level < d.unlockLevel) return { ok: false, msg: 'Keep too low' };
+    if (!d) return { ok: false, msg: 'Unknown building' };
+    const b = s.buildings[key];
+    if (!b || b.level >= d.maxLevel) return { ok: false, msg: 'Max level' };
+    if (s.level < d.unlockLevel) return { ok: false, msg: 'Keep LV ' + d.unlockLevel + ' required' };
+    if (this.isBuildingBusy(key)) return { ok: false, msg: 'Already upgrading' };
     const calc = this.buildingCost(key);
     if (!calc) return { ok: false, msg: 'Max level' };
     if (!this.canAfford(calc.cost)) return { ok: false, msg: 'Not enough resources' };
-
     this.spend(calc.cost);
-    b.level = calc.level;
-    this.recomputeProduction();
-    this.addXP(15);
+    const entry = {
+      id: Date.now() + Math.random(),
+      building: key,
+      level: calc.level,
+      finish: Date.now() + calc.time * 1000,
+      time: calc.time,
+      status: 'building',
+    };
+    s.buildQueue.push(entry);
+    this.addXP(5);
     this.save();
     this.ui.renderAll();
+    this.notify(d.name + ' upgrade started · ' + this.formatTime(calc.time), 'build');
     this.particles.burst(this.ui.buildingRect(key), 16);
-    return { ok: true, msg: d.name + ' → Lv ' + calc.level };
+    this.audio.play('build');
+    return { ok: true, msg: d.name + ' upgrading · ' + this.formatTime(calc.time) };
   }
 
-  collectBuilding(key) {
-    const b = this.state.buildings[key];
-    const d = BUILDING_DATA[key];
-    if (!d.produces) return { ok: false, msg: 'Nothing to collect' };
-    const gain = Math.floor((b.level || 0) * d.productionPerLevel * (1 + 0.1));
-    if (gain <= 0) return { ok: false, msg: 'Upgrade first' };
-    this.gain({ [d.produces]: gain });
+  processBuildQueue() {
+    const s = this.state;
+    const now = Date.now();
+    let changed = false;
+    for (const q of s.buildQueue) {
+      if (q.status === 'building' && now >= q.finish) {
+        q.status = 'done';
+        s.buildings[q.building].level = q.level;
+        this.recomputeProduction();
+        this.addXP(15);
+        this.notify(q.building === 'keep' ? 'Royal Keep → Lv ' + q.level : BUILDING_DATA[q.building].name + ' → Lv ' + q.level, 'success');
+        this.audio.play('build');
+        changed = true;
+      }
+    }
+    if (changed) { this.save(); if (this.ui) { this.ui.renderAll(); this.ui.updateTimers(); } }
+  }
+
+  claimBuild(q) {
+    q.status = 'claimed';
     this.save();
     this.ui.renderAll();
-    this.particles.burst(this.ui.buildingRect(key), 12);
-    return { ok: true, msg: 'Collected ' + this.format(gain) + ' ' + RESOURCE_NAMES[d.produces] };
+    this.ui.toast('Upgrade complete', 'success');
   }
 
-  /* --- Army --- */
+  /* --- Army power --- */
   getArmyPower() {
     const a = this.state.army;
     const hInf = this.state.heroes.find(h => h.id === 'aldric');
@@ -360,50 +343,191 @@ class Game {
     if (hInf && hInf.unlocked) infMul += HERO_DATA.find(h => h.id === 'aldric').bonus.infantryPower;
     if (hArc && hArc.unlocked) arcMul += HERO_DATA.find(h => h.id === 'sylva').bonus.archersPower;
     return a.infantry * TROOP_DATA.infantry.power * infMul +
-           a.archers  * TROOP_DATA.archers.power  * arcMul +
-           a.cavalry  * TROOP_DATA.cavalry.power;
+           a.archers * TROOP_DATA.archers.power * arcMul +
+           a.cavalry * TROOP_DATA.cavalry.power;
+  }
+
+  troopsAvailable() {
+    const m = this.state.marching;
+    return {
+      infantry: Math.max(0, this.state.army.infantry - (m.infantry || 0)),
+      archers: Math.max(0, this.state.army.archers - (m.archers || 0)),
+      cavalry: Math.max(0, this.state.army.cavalry - (m.cavalry || 0)),
+    };
   }
 
   trainTroop(type) {
+    const s = this.state;
     const d = TROOP_DATA[type];
-    const b = this.state.buildings.barracks;
-    const needBuilding = type === 'infantry' ? (b && b.level >= 1) : true;
-    if (!needBuilding) return { ok: false, msg: 'Build Barracks first' };
-    const heroReq = HERO_DATA.find(h => h.id === (type === 'infantry' ? 'aldric' : type === 'archers' ? 'sylva' : null));
-    if (this.state.level < d.unlockLevel) return { ok: false, msg: 'Keep LV ' + d.unlockLevel + ' required' };
+    const b = s.buildings.barracks;
+    if (!b || b.level < 1) return { ok: false, msg: 'Build Barracks first' };
+    if (s.level < d.unlockLevel) return { ok: false, msg: 'Keep LV ' + d.unlockLevel + ' required' };
     if (!this.canAfford(d.cost)) return { ok: false, msg: 'Not enough resources' };
     this.spend(d.cost);
-    this.state.army[type] += d.count;
+    s.army[type] += d.count;
     this.addXP(5);
     this.save();
     this.ui.renderAll();
     this.particles.burst(document.getElementById('army-' + type)?.getBoundingClientRect(), 10);
+    this.audio.play('coin');
     return { ok: true, msg: 'Trained ' + d.count + ' ' + d.name };
   }
 
-  /* --- Combat / Raids --- */
+  /* --- Map generation --- */
+  generateMap() {
+    const s = this.state;
+    if (s.mapResources.length > 0) return;
+    const kinds = ['food', 'wood', 'stone', 'gold'];
+    const icons = { food: '🌾', wood: '🪵', stone: '⛏️', gold: '💰' };
+    for (let i = 0; i < 40; i++) {
+      const kind = kinds[i % kinds.length];
+      s.mapResources.push({
+        id: 'res_' + i,
+        kind,
+        x: 10 + Math.random() * 80,
+        y: 10 + Math.random() * 80,
+        amount: 50000 + Math.random() * 200000,
+        level: 1 + Math.floor(Math.random() * 15),
+        icon: icons[kind],
+      });
+    }
+    const names = ['Ironfang', 'Redclaw', 'Ashen', 'Dreadmoor', 'Grimhold'];
+    for (let i = 0; i < 8; i++) {
+      s.mapPlayers.push({
+        id: 'p_' + i, name: names[i] + ' ' + (i + 1),
+        x: 10 + Math.random() * 80, y: 10 + Math.random() * 80,
+        power: 500 + Math.random() * 5000, shieldUntil: 0,
+      });
+    }
+  }
+
+  /* --- Map / March --- */
+  distance(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+
+  marchTime(dist) { return Math.floor(20 + dist * 1.5); }
+
+  sendMarch(type, targetId, targetName, troops) {
+    const s = this.state;
+    const avail = this.troopsAvailable();
+    const needed = { infantry: troops.infantry || 0, archers: troops.archers || 0, cavalry: troops.cavalry || 0 };
+    if (needed.infantry > avail.infantry || needed.archers > avail.archers || needed.cavalry > avail.cavalry)
+      return { ok: false, msg: 'Not enough troops available' };
+    let totalPower = 0;
+    for (const [t, n] of Object.entries(needed)) totalPower += n * TROOP_DATA[t].power;
+    if (totalPower === 0) return { ok: false, msg: 'Select troops' };
+
+    // find target
+    let tx = 50, ty = 50, tLabel = targetName;
+    const res = s.mapResources.find(r => r.id === targetId);
+    const plr = s.mapPlayers.find(p => p.id === targetId);
+    if (res) { tx = res.x; ty = res.y; tLabel = res.icon + ' ' + res.kind + ' node'; }
+    else if (plr) { tx = plr.x; ty = plr.y; tLabel = plr.name; }
+
+    const dist = this.distance(50, 50, tx, ty); // kingdom center approx
+    const travel = this.marchTime(dist);
+    const march = {
+      id: 'm_' + (++this.marchIdCounter),
+      type, targetId, targetName: tLabel, targetX: tx, targetY: ty,
+      troops: { ...needed }, depart: Date.now(), arrive: Date.now() + travel * 1000,
+      status: 'marching', power: totalPower,
+    };
+    // deduct marching troops
+    s.marching.infantry = (s.marching.infantry || 0) + needed.infantry;
+    s.marching.archers = (s.marching.archers || 0) + needed.archers;
+    s.marching.cavalry = (s.marching.cavalry || 0) + needed.cavalry;
+    s.marches.push(march);
+    this.save();
+    this.ui.renderAll();
+    this.ui.updateTimers();
+    this.notify(tLabel + ' march departing · ' + this.formatTime(travel), 'march');
+    this.audio.play('click');
+    return { ok: true, msg: 'March sent to ' + tLabel };
+  }
+
+  processMarches() {
+    const s = this.state;
+    const now = Date.now();
+    let changed = false;
+    for (const m of s.marches) {
+      if (m.status === 'marching' && now >= m.arrive) {
+        m.status = 'at_target';
+        changed = true;
+        if (m.type === 'gather') this.notify('Arrived at ' + m.targetName + ' — gathering', 'march');
+        else if (m.type === 'attack') this.notify('Arrived at ' + m.targetName, 'march');
+      }
+      else if (m.status === 'at_target' && now >= m.arrive + 60000) {
+        // auto return after 1 min at target
+        m.status = 'returning';
+        m.arrive = now + (m.arrive - m.depart); // same travel back
+        changed = true;
+        this.notify(m.targetName + ' march returning', 'march');
+      }
+      else if (m.status === 'returning' && now >= m.arrive) {
+        // return troops
+        for (const [t, n] of Object.entries(m.troops)) {
+          s.army[t] = (s.army[t] || 0) + n;
+          s.marching[t] = Math.max(0, (s.marching[t] || 0) - n);
+        }
+        if (m.type === 'gather') {
+          const res = s.mapResources.find(r => r.id === m.targetId);
+          if (res) {
+            const loot = Math.min(res.amount, m.power * 40);
+            res.amount -= loot;
+            this.gain({ food: loot * 0.4, wood: loot * 0.3, stone: loot * 0.2, gold: loot * 0.1 });
+            this.notify('Gathered ' + this.format(Math.floor(loot)) + ' resources', 'success');
+          }
+        } else if (m.type === 'attack') {
+          const won = Math.random() < 0.6;
+          if (won) {
+            const loot = { food: 15000, wood: 10000, stone: 8000, gold: 4000 };
+            this.gain(loot);
+            this.addXP(10);
+            this.raidsCompleted = (this.raidsCompleted || 0) + 1;
+            this.notify('Victory! Looted ' + m.targetName, 'success');
+            this.audio.play('win');
+          } else {
+            this.notify('Defeat at ' + m.targetName, 'error');
+            this.audio.play('lose');
+          }
+        }
+        m.status = 'done';
+        changed = true;
+      }
+    }
+    if (changed) { this.save(); if (this.ui) { this.ui.renderAll(); this.ui.updateTimers(); } }
+  }
+
+  recallMarch(id) {
+    const m = this.state.marches.find(x => x.id === id);
+    if (!m || m.status !== 'marching' && m.status !== 'at_target') return;
+    m.status = 'returning';
+    m.arrive = Date.now() + (m.arrive - m.depart) * 0.5;
+    this.save();
+    this.ui.renderAll();
+    this.ui.updateTimers();
+    this.notify('March recalled', 'march');
+  }
+
+  /* --- Raid (instant, for quick play) --- */
   raid(targetId) {
     const target = RAID_TARGETS.find(t => t.id === targetId);
     if (!target) return;
     const power = this.getArmyPower();
-    if (power < target.minPower) {
-      this.ui.toast('Army too weak — need ' + this.format(target.minPower) + ' power', 'error');
-      return;
-    }
-    // win chance scales with power vs requirement
+    if (power < target.minPower) { this.ui.toast('Army too weak — need ' + this.format(target.minPower) + ' power', 'error'); return; }
     const ratio = Math.min(power / target.minPower, 4);
     const winChance = 0.45 + (ratio - 1) * 0.12;
     const won = Math.random() < winChance;
-
-    this.state.raidsCompleted += 1;
+    this.state.raidsCompleted = (this.state.raidsCompleted || 0) + 1;
     if (won) {
       this.gain(target.rewards);
       this.addXP(target.xp);
       this.ui.toast('Victory at ' + target.name, 'success');
-      this.progressQuest('defeatRaiders', 1);
+      this.audio.play('win');
     } else {
       this.ui.toast('Defeat — regroup and train', 'error');
+      this.audio.play('lose');
     }
+    this.progressQuest('defeatRaiders', 1);
     this.save();
     this.ui.renderAll();
     this.ui.showRaid(target, won);
@@ -416,7 +540,7 @@ class Game {
     if (!q || !t) return;
     if (q.claimed && !t.repeatable) return;
     q.progress = Math.min(t.need, q.progress + amount);
-    this.ui.renderQuests();
+    if (this.ui) this.ui.renderQuests();
   }
 
   claimQuest(id) {
@@ -435,11 +559,137 @@ class Game {
     return { ok: true };
   }
 
-  /* --- Night toggle --- */
+  /* --- Shield --- */
   toggleNight() {
     this.state.night = !this.state.night;
     document.getElementById('game').classList.toggle('night', this.state.night);
     this.save();
+  }
+
+  activateShield(hours) {
+    const s = this.state;
+    const cost = hours * 500;
+    if (s.resources.gold < cost) return { ok: false, msg: 'Need ' + cost + ' gold' };
+    s.resources.gold -= cost;
+    s.shieldUntil = Date.now() + hours * 3600 * 1000;
+    this.save();
+    this.ui.renderAll();
+    this.ui.toast('Peace shield: ' + hours + 'h', 'success');
+    return { ok: true };
+  }
+
+  hasShield() { return this.state.shieldUntil > Date.now(); }
+}
+
+/* ---------- World Map renderer ---------- */
+class MapView {
+  constructor(game) {
+    this.game = game;
+    this.layer = document.getElementById('mapView');
+    this.canvas = document.getElementById('mapLayer');
+    if (!this.canvas) {
+      this.canvas = document.createElement('div');
+      this.canvas.id = 'mapLayer';
+      this.canvas.className = 'map-layer';
+      this.layer.appendChild(this.canvas);
+    }
+    this.offsetX = 0; this.offsetY = 0;
+    this.dragging = false;
+    this.start = { x: 0, y: 0, ox: 0, oy: 0 };
+    this.bind();
+  }
+
+  bind() {
+    const c = this.canvas;
+    c.addEventListener('mousedown', e => { this.dragging = true; this.start = { x: e.clientX, y: e.clientY, ox: this.offsetX, oy: this.offsetY }; c.style.cursor = 'grabbing'; });
+    window.addEventListener('mousemove', e => {
+      if (!this.dragging) return;
+      this.offsetX = this.start.ox + (e.clientX - this.start.x);
+      this.offsetY = this.start.oy + (e.clientY - this.start.y);
+      this.render();
+    });
+    window.addEventListener('mouseup', () => { this.dragging = false; this.canvas.style.cursor = 'grab'; });
+    c.addEventListener('wheel', e => { e.preventDefault(); }, { passive: false });
+  }
+
+  render() {
+    const s = this.game.state;
+    const c = this.canvas;
+    c.style.transform = `translate(${this.offsetX}px, ${this.offsetY}px)`;
+    c.innerHTML = '';
+    // center marker (kingdom)
+    const home = document.createElement('div');
+    home.className = 'map-tile map-home';
+    home.style.left = 'calc(50% - 75px)'; home.style.top = 'calc(50% - 55px)';
+    home.innerHTML = '<div class="tile-icon">🏰</div><div class="tile-name">Eldoria</div><div class="tile-lvl">Your Kingdom</div>';
+    c.appendChild(home);
+
+    // resource nodes
+    s.mapResources.forEach(r => {
+      const el = document.createElement('div');
+      el.className = 'map-tile map-resource';
+      el.style.left = r.x + '%'; el.style.top = r.y + '%';
+      el.title = `${r.icon} ${r.kind} node Lv ${r.level} — ${this.game.format(r.amount)}`;
+      el.innerHTML = `<div class="tile-icon">${r.icon}</div><div class="tile-name">${r.kind}</div><div class="tile-lvl">Lv ${r.level}</div>`;
+      el.onclick = () => this.openMarchMenu('gather', r.id, r.icon + ' ' + r.kind + ' node');
+      c.appendChild(el);
+    });
+
+    // other players
+    s.mapPlayers.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'map-tile map-player' + (s.shieldUntil > Date.now() ? ' shielded' : '');
+      el.style.left = p.x + '%'; el.style.top = p.y + '%';
+      el.title = `${p.name} · Power ${this.game.format(p.power)}`;
+      el.innerHTML = `<div class="tile-icon">👑</div><div class="tile-name">${p.name}</div><div class="tile-lvl">${this.game.format(p.power)} power</div>`;
+      el.onclick = () => this.openMarchMenu('attack', p.id, p.name);
+      c.appendChild(el);
+    });
+  }
+
+  openMarchMenu(type, targetId, targetName) {
+    const g = this.game;
+    const avail = g.troopsAvailable();
+    const grid = document.getElementById('modalGrid');
+    const title = document.getElementById('modalTitle');
+    title.textContent = 'Send March';
+    grid.innerHTML = `
+      <div style="grid-column: span 3; text-align:left;">
+        <b>${type === 'gather' ? 'Gather' : 'Attack'}</b><br>
+        <span style="color:#94bd93">${targetName}</span>
+        <div style="margin-top:8px; font-size:12px; color:#dcbd72">Available: ${g.format(avail.infantry)} 🛡️ · ${g.format(avail.archers)} 🏹 · ${g.format(avail.cavalry)} 🐎</div>
+        <div style="margin-top:6px">
+          <label style="display:block;margin:4px 0">🛡️ Infantry <input type="number" id="mInf" min="0" max="${avail.infantry}" value="0" style="width:70px"></label>
+          <label style="display:block;margin:4px 0">🏹 Archers <input type="number" id="mArc" min="0" max="${avail.archers}" value="0" style="width:70px"></label>
+          <label style="display:block;margin:4px 0">🐎 Cavalry <input type="number" id="mCav" min="0" max="${avail.cavalry}" value="0" style="width:70px"></label>
+        </div>
+        <div id="marchETA" style="margin-top:8px;color:#e8cd82;font-size:11px">ETA: —</div>
+      </div>
+      <div style="grid-column: span 3; text-align:center; margin-top:10px">
+        <button class="btn" id="btnSendMarch">Send March</button>
+        <button class="btn" id="btnCancelMarch" style="background:#6d4038;margin-left:8px">Cancel</button>
+      </div>`;
+    const calcETA = () => {
+      const inf = parseInt(document.getElementById('mInf').value) || 0;
+      const arc = parseInt(document.getElementById('mArc').value) || 0;
+      const cav = parseInt(document.getElementById('mCav').value) || 0;
+      const dist = Math.hypot(0, 0); // placeholder
+      const power = inf * 1 + arc * 1.3 + cav * 2.1;
+      const eta = 30 + Math.random() * 120;
+      document.getElementById('marchETA').textContent = `ETA: ${g.formatTime(eta)} · Power: ${g.format(power)}`;
+    };
+    ['mInf','mArc','mCav'].forEach(id => document.getElementById(id).addEventListener('input', calcETA));
+    calcETA();
+    document.getElementById('btnSendMarch').onclick = () => {
+      const inf = parseInt(document.getElementById('mInf').value) || 0;
+      const arc = parseInt(document.getElementById('mArc').value) || 0;
+      const cav = parseInt(document.getElementById('mCav').value) || 0;
+      const r = g.sendMarch(type, targetId, targetName, { infantry: inf, archers: arc, cavalry: cav });
+      g.ui.toast(r.msg, r.ok ? 'success' : 'error');
+      if (r.ok) g.ui.closeModal();
+    };
+    document.getElementById('btnCancelMarch').onclick = () => g.ui.closeModal();
+    document.getElementById('modal').classList.add('open');
   }
 }
 
@@ -475,11 +725,14 @@ class UI {
       e.target.value = '';
     });
     document.getElementById('night-toggle')?.addEventListener('click', () => this.game.toggleNight());
+    document.getElementById('audio-toggle')?.addEventListener('click', () => this.game.audio.toggle());
+    document.getElementById('mapClose')?.addEventListener('click', () => {
+      document.getElementById('mapView').classList.remove('active');
+    });
     document.getElementById('castle').addEventListener('click', () => {
       this.switchPanel('castle');
       this.game.particles.burst(document.getElementById('castle').getBoundingClientRect(), 18);
     });
-    // bottom nav select styling
     document.querySelectorAll('.navbtn').forEach(b => {
       b.addEventListener('click', () => {
         document.querySelectorAll('.navbtn').forEach(x => x.classList.remove('selected'));
@@ -489,39 +742,36 @@ class UI {
   }
 
   switchPanel(name) {
-    this.activePanel = name;
-    this.title.textContent = name === 'castle' ? 'Royal Keep' :
-      name.charAt(0).toUpperCase() + name.slice(1);
-    let rows;
-
-    if (name === 'castle') {
-      rows = this.castleRows();
-    } else if (name === 'kingdom') {
-      rows = this.kingdomRows();
-    } else if (name === 'heroes') {
-      rows = this.heroRows();
-    } else if (name === 'army') {
-      rows = this.armyRows();
-    } else if (name === 'map') {
-      rows = this.mapRows();
-    } else if (name === 'quests') {
-      rows = this.questRows();
-    } else if (name === 'shop') {
-      rows = this.shopRows();
-    } else if (name === 'mail') {
-      rows = this.mailRows();
-    } else {
-      rows = this.castleRows();
+    if (name === 'map') {
+      this.activePanel = 'map';
+      document.getElementById('mapView').classList.add('active');
+      this.game.map.render();
+      return;
     }
-
+    this.activePanel = name;
+    this.title.textContent = name === 'castle' ? 'Royal Keep' : name.charAt(0).toUpperCase() + name.slice(1);
+    let rows;
+    if (name === 'castle') rows = this.castleRows();
+    else if (name === 'kingdom') rows = this.kingdomRows();
+    else if (name === 'heroes') rows = this.heroRows();
+    else if (name === 'army') rows = this.armyRows();
+    else if (name === 'quests') rows = this.questRows();
+    else if (name === 'shop') rows = this.shopRows();
+    else if (name === 'mail') rows = this.mailRows();
+    else if (name === 'marches') rows = this.marchRows();
+    else rows = this.castleRows();
     this.grid.innerHTML = rows.map(r => r.html).join('');
     this.wireRowClicks(rows);
     this.modal.classList.add('open');
   }
 
+  closeModal() {
+    this.modal.classList.remove('open');
+    document.getElementById('mapView').classList.remove('active');
+  }
+
   closeModal() { this.modal.classList.remove('open'); }
 
-  /* Row builders return {html, onClick} */
   castleRows() {
     const g = this.game;
     const rows = ['keep', 'farm', 'lumberYard', 'stoneQuarry', 'market', 'archeryRange', 'infirmary', 'barracks'];
@@ -529,22 +779,30 @@ class UI {
       const b = g.state.buildings[key];
       const d = BUILDING_DATA[key];
       const calc = g.buildingCost(key);
-      const canUp = calc && g.canAfford(calc.cost);
+      const busy = g.isBuildingBusy(key);
+      const canUp = calc && g.canAfford(calc.cost) && !busy;
       const isMax = !calc;
       const produce = d.produces ? ('+ ' + g.format(Math.floor((b.level || 0) * d.productionPerLevel)) + '/h ' + RESOURCE_NAMES[d.produces]) : '';
-      let html = `
-        <div class="card" data-key="${key}" ${isMax ? 'class="card locked"' : ''}>
-          <div class="card-icon">${d.icon}</div>
-          <b>${d.name}</b>
-          <div class="cost">Lv ${b.level || 1}${isMax ? ' · MAX' : ''}</div>
-          <div class="card-action">${calc ? 'Next: ' + Object.entries(calc.cost).map(([k,v])=>RESOURCE_ICONS[k]+g.format(v)).join(' · ') : 'Maxed'}</div>
+      const q = g.state.buildQueue.find(x => x.building === key && x.status === 'building');
+      let html = `<div class="card" data-key="${key}" ${isMax ? 'class="card locked"' : ''}>
+        <div class="card-icon">${d.icon}</div><b>${d.name}</b>
+        <div class="cost">Lv ${b.level || 1}${isMax ? ' · MAX' : ''}</div>`;
+      if (busy && q) {
+        const rem = Math.max(0, (q.finish - Date.now()) / 1000);
+        html += `<div class="card-action">Building… ${g.formatTime(rem)}</div>
+          <div class="progress-track"><span style="width:${((q.time - rem) / q.time * 100)}%"></span></div>
+          <div class="card-action" style="font-size:9px">Tap to claim when done</div>`;
+      } else {
+        html += `<div class="card-action">${calc ? 'Next: ' + Object.entries(calc.cost).map(([k,v])=>RESOURCE_ICONS[k]+g.format(v)).join(' · ') : 'Maxed'}</div>
           ${produce ? `<div class="progress-track" title="${produce}"><span style="width:${Math.min(100,(b.level||0)/d.maxLevel*100)}%"></span></div>` : ''}
-          <div class="card-action" style="font-size:9px;color:#94bd93">${produce}</div>
-        </div>`;
+          <div class="card-action" style="font-size:9px;color:#94bd93">${produce}</div>`;
+      }
+      html += `</div>`;
       return { html, onClick: () => {
+        if (busy && q) { g.claimBuild(q); return; }
         if (isMax) { g.ui.toast('Max level reached'); return; }
         if (!canUp) { g.ui.toast('Cannot afford upgrade', 'error'); return; }
-        const r = g.upgradeBuilding(key);
+        const r = g.startUpgrade(key);
         g.ui.toast(r.msg, r.ok ? 'success' : 'error');
         if (r.ok) g.ui.switchPanel('castle');
       }};
@@ -553,11 +811,18 @@ class UI {
 
   kingdomRows() {
     const g = this.game;
+    const s = g.state;
+    const shieldLeft = s.shieldUntil > Date.now() ? g.formatTime((s.shieldUntil - Date.now()) / 1000) : 'None';
     return [
-      { html: this.resourceCard('food', '🌾', 'Food storage'), onClick: () => g.ui.toast('Food: ' + g.format(g.state.resources.food)) },
-      { html: this.resourceCard('wood', '🪵', 'Wood storage'), onClick: () => g.ui.toast('Wood: ' + g.format(g.state.resources.wood)) },
-      { html: this.resourceCard('stone', '⛏️', 'Stone storage'), onClick: () => g.ui.toast('Stone: ' + g.format(g.state.resources.stone)) },
-      { html: this.resourceCard('gold', '💰', 'Gold storage'), onClick: () => g.ui.toast('Gold: ' + g.format(g.state.resources.gold)) },
+      { html: this.resourceCard('food', '🌾', 'Food'), onClick: () => g.ui.toast('Food: ' + g.format(s.resources.food)) },
+      { html: this.resourceCard('wood', '🪵', 'Wood'), onClick: () => g.ui.toast('Wood: ' + g.format(s.resources.wood)) },
+      { html: this.resourceCard('stone', '⛏️', 'Stone'), onClick: () => g.ui.toast('Stone: ' + g.format(s.resources.stone)) },
+      { html: this.resourceCard('gold', '💰', 'Gold'), onClick: () => g.ui.toast('Gold: ' + g.format(s.resources.gold)) },
+      { html: `<div class="card"><div class="card-icon">🛡️</div><b>Peace Shield</b><div class="cost">Active: ${shieldLeft}</div><div class="card-action">8h · 4000 gold</div></div>`, onClick: () => {
+        const r = g.activateShield(8);
+        g.ui.toast(r.msg, r.ok ? 'success' : 'error');
+        if (r.ok) g.ui.switchPanel('kingdom');
+      }},
       { html: `<div class="card"><div class="card-icon">🏪</div><b>Market</b><div class="cost">Trade resources</div><div class="card-action">Buy/sell goods</div></div>`, onClick: () => this.tradeModal() },
       { html: `<div class="card"><div class="card-icon">💾</div><b>Save System</b><div class="cost">Auto-saves every 30s</div><div class="card-action">Export / Import</div></div>`, onClick: () => this.saveModal() },
     ];
@@ -565,11 +830,9 @@ class UI {
 
   resourceCard(key, icon, label) {
     const s = this.game.state;
-    return `<div class="card">
-      <div class="card-icon">${icon}</div><b>${label}</b>
+    return `<div class="card"><div class="card-icon">${icon}</div><b>${label}</b>
       <div class="cost">${this.game.format(s.resources[key])} / ${this.game.format(s.storageCap[key])}</div>
-      <div class="card-action">+${this.game.format(s.production[key])}/h</div>
-    </div>`;
+      <div class="card-action">+${this.game.format(s.production[key])}/h</div></div>`;
   }
 
   heroRows() {
@@ -577,11 +840,8 @@ class UI {
       const hero = this.game.state.heroes.find(x => x.id === h.id);
       const unlocked = hero ? hero.unlocked : false;
       return {
-        html: `<div class="card ${unlocked ? '' : 'locked'}">
-          <div class="card-icon">${h.icon}</div><b>${h.name}</b>
-          <div class="cost">${h.role} · Lv ${h.level}</div>
-          <div class="card-action">${unlocked ? 'Active' : 'Locked'}</div>
-        </div>`,
+        html: `<div class="card ${unlocked ? '' : 'locked'}"><div class="card-icon">${h.icon}</div><b>${h.name}</b>
+          <div class="cost">${h.role} · Lv ${h.level}</div><div class="card-action">${unlocked ? 'Active' : 'Locked'}</div></div>`,
         onClick: () => { if (!unlocked) this.game.ui.toast('Hero locked'); },
       };
     });
@@ -591,14 +851,15 @@ class UI {
     const g = this.game;
     return Object.entries(TROOP_DATA).map(([type, d]) => {
       const count = g.state.army[type] || 0;
+      const marching = g.state.marching[type] || 0;
+      const avail = count - marching;
       const unlocked = g.state.level >= d.unlockLevel;
-      const can = unlocked && g.canAfford(d.cost);
+      const can = unlocked && g.canAfford(d.cost) && avail > 0;
       return {
         html: `<div class="card ${!unlocked ? 'locked' : ''}" id="army-${type}">
           <div class="card-icon">${d.icon}</div><b>${d.name}</b>
-          <div class="cost">${this.game.format(count)} troops · Lv ${d.unlockLevel}+</div>
-          <div class="card-action">${can ? 'Train ' + d.count : 'Locked / Expensive'}</div>
-        </div>`,
+          <div class="cost">${g.format(count)} total · ${g.format(avail)} free</div>
+          <div class="card-action">${marching > 0 ? marching + ' marching' : (can ? 'Train ' + d.count : 'Locked')}</div></div>`,
         onClick: () => {
           if (!unlocked) { g.ui.toast('Keep LV ' + d.unlockLevel + ' required', 'error'); return; }
           if (!can) { g.ui.toast('Not enough resources', 'error'); return; }
@@ -615,11 +876,10 @@ class UI {
       const power = this.game.getArmyPower();
       const can = power >= t.minPower;
       return {
-        html: `<div class="card map-tile ${can ? '' : 'locked'}">
-          <div class="tile-icon">${t.icon}</div>
-          <div class="tile-name">${t.name}</div>
+        html: `<div class="card ${can ? '' : 'locked'}">
+          <div class="card-icon">${t.icon}</div><div class="tile-name">${t.name}</div>
           <div class="tile-lvl">Lv ${t.level} · need ${this.game.format(t.minPower)} power</div>
-        </div>`,
+          <div class="card-action">${can ? 'Instant Raid' : 'Too weak'}</div></div>`,
         onClick: () => {
           if (!can) { this.game.ui.toast('Army too weak', 'error'); return; }
           this.game.selectedRaid = t.id;
@@ -635,18 +895,33 @@ class UI {
       const done = q.progress >= t.need;
       const claimed = q.claimed;
       return {
-        html: `<div class="card ${claimed ? 'locked' : ''}">
-          <div class="card-icon">📜</div><b>${t.name}</b>
+        html: `<div class="card ${claimed ? 'locked' : ''}"><div class="card-icon">📜</div><b>${t.name}</b>
           <div class="cost">${q.progress} / ${t.need}</div>
           <div class="progress-track"><span style="width:${(q.progress/t.need*100)}%"></span></div>
-          <div class="card-action">${claimed ? 'Claimed' : (done ? 'Claim reward' : 'In progress')}</div>
-        </div>`,
+          <div class="card-action">${claimed ? 'Claimed' : (done ? 'Claim reward' : 'In progress')}</div></div>`,
         onClick: () => {
           if (claimed) { this.game.ui.toast('Already claimed'); return; }
           if (!done) { this.game.ui.toast('Not complete yet'); return; }
           const r = this.game.claimQuest(q.id);
           this.game.ui.toast(r.msg, r.ok ? 'success' : 'error');
           if (r.ok) this.switchPanel('quests');
+        },
+      };
+    });
+  }
+
+  marchRows() {
+    const g = this.game;
+    return g.state.marches.filter(m => m.status !== 'done').map(m => {
+      const rem = Math.max(0, (m.arrive - Date.now()) / 1000);
+      const troops = Object.entries(m.troops).filter(([k,v]) => v > 0).map(([k,v]) => TROOP_DATA[k].icon + g.format(v)).join(' · ');
+      return {
+        html: `<div class="card"><div class="card-icon">${m.type === 'gather' ? '🌾' : '⚔️'}</div><b>${m.targetName}</b>
+          <div class="cost">${m.status === 'returning' ? 'Returning' : 'Marching'} · ${troops}</div>
+          <div class="progress-track"><span style="width:${Math.max(0,100 - rem / ((m.arrive - m.depart)/1000) * 100)}%"></span></div>
+          <div class="card-action">${g.formatTime(rem)}</div></div>`,
+        onClick: () => {
+          if (m.status === 'marching' || m.status === 'at_target') { g.recallMarch(m.id); g.ui.switchPanel('marches'); }
         },
       };
     });
@@ -671,20 +946,13 @@ class UI {
 
   tradeModal() {
     const g = this.game;
-    this.grid.innerHTML = `
-      <div class="card" style="grid-column: span 3; text-align:left;">
-        <b>Market Trade</b>
-        <div style="margin-top:8px">10K Stone → 8K Gold</div>
-        <button class="btn" id="tradeStoneGold">Trade Now</button>
-      </div>`;
+    this.grid.innerHTML = `<div class="card" style="grid-column: span 3; text-align:left;">
+      <b>Market Trade</b><div style="margin-top:8px">10K Stone → 8K Gold</div>
+      <button class="btn" id="tradeStoneGold">Trade Now</button></div>`;
     document.getElementById('tradeStoneGold')?.addEventListener('click', () => {
       if (g.state.resources.stone >= 10000) {
-        g.state.resources.stone -= 10000;
-        g.state.resources.gold += 8000;
-        g.save();
-        g.ui.renderAll();
-        g.ui.toast('Trade complete');
-        g.closeModal();
+        g.state.resources.stone -= 10000; g.state.resources.gold += 8000;
+        g.save(); g.ui.renderAll(); g.ui.toast('Trade complete'); g.closeModal();
       } else g.ui.toast('Need 10K stone', 'error');
     });
     this.modal.classList.add('open');
@@ -692,17 +960,14 @@ class UI {
 
   saveModal() {
     const g = this.game;
-    this.grid.innerHTML = `
-      <div class="card" style="grid-column: span 3; text-align:left;">
-        <b>Save &amp; Reset</b>
-        <div style="margin-top:8px">Last saved: ${new Date(g.state.lastSave).toLocaleTimeString()}</div>
-        <div style="margin-top:8px; display:flex; gap:8px;">
-          <button class="btn" id="btnExport">Export JSON</button>
-          <button class="btn" id="btnImport">Import JSON</button>
-          <input type="file" id="importFile" accept=".json" style="display:none"/>
-          <button class="btn" id="btnReset" style="background:#6d4038">Reset Kingdom</button>
-        </div>
-      </div>`;
+    this.grid.innerHTML = `<div class="card" style="grid-column: span 3; text-align:left;">
+      <b>Save &amp; Reset</b><div style="margin-top:8px">Last saved: ${new Date(g.state.lastSave).toLocaleTimeString()}</div>
+      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="btnExport">Export JSON</button>
+        <button class="btn" id="btnImport">Import JSON</button>
+        <input type="file" id="importFile" accept=".json" style="display:none"/>
+        <button class="btn" id="btnReset" style="background:#6d4038">Reset Kingdom</button>
+      </div></div>`;
     document.getElementById('btnExport')?.addEventListener('click', () => g.exportSave());
     document.getElementById('btnImport')?.addEventListener('click', () => document.getElementById('importFile').click());
     document.getElementById('btnReset')?.addEventListener('click', () => g.reset());
@@ -728,26 +993,24 @@ class UI {
     });
   }
 
-  /* --- UI updates --- */
+  /* --- updates --- */
   renderAll() {
     this.updateResources();
     this.updateXP();
     this.updateBadges();
+    this.updateTimers();
+    if (this.activePanel === 'marches') this.switchPanel('marches');
+    if (this.game.map) this.game.map.render();
   }
 
   updateResources() {
     const g = this.game;
-    RESOURCE_KEYS.forEach(k => {
-      const el = document.getElementById(k);
-      if (el) el.textContent = g.format(g.state.resources[k]);
-    });
-    // update small labels
+    RESOURCE_KEYS.forEach(k => { const el = document.getElementById(k); if (el) el.textContent = g.format(g.state.resources[k]); });
     document.querySelectorAll('.res').forEach(res => {
       const key = res.getAttribute('data-res');
       if (!key) return;
-      const prod = g.state.production[key];
       const label = res.querySelector('small');
-      if (label) label.textContent = '+' + g.format(prod) + '/h';
+      if (label) label.textContent = '+' + g.format(g.state.production[key]) + '/h';
     });
   }
 
@@ -756,14 +1019,28 @@ class UI {
     const bar = document.querySelector('.xp-bar');
     if (bar) bar.style.width = Math.min(100, (g.state.xp / g.state.xpToNext) * 100) + '%';
     document.querySelectorAll('.level').forEach(el => el.textContent = 'LV ' + g.state.level);
-    document.querySelectorAll('.playername').forEach(el => {
-      el.innerHTML = g.state.playerName + ' <span class="level">LV ' + g.state.level + '</span>';
-    });
+    document.querySelectorAll('.playername').forEach(el => el.innerHTML = g.state.playerName + ' <span class="level">LV ' + g.state.level + '</span>');
   }
 
   updateBadges() {
     const badge = document.querySelector('.badge');
     if (badge) badge.textContent = Math.max(0, 25 - (this.game.state.raidsCompleted || 0));
+  }
+
+  updateTimers() {
+    const g = this.game;
+    // build queue timers shown in castle panel; handled by renderAll switch
+    const shieldEl = document.getElementById('shieldTimer');
+    if (shieldEl) {
+      const rem = Math.max(0, (g.state.shieldUntil - Date.now()) / 1000);
+      shieldEl.textContent = rem > 0 ? 'Shield: ' + g.formatTime(rem) : 'No shield';
+    }
+  }
+
+  buildingRect(key) {
+    const map = { keep: '#castle', farm: '.h1', lumberYard: '.h2', stoneQuarry: '.h3', market: '.t1', archeryRange: '.t2', infirmary: '.t3', barracks: '.t4' };
+    const el = document.querySelector(map[key]);
+    return el ? el.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
   }
 
   toast(msg, type = '') {
@@ -780,18 +1057,13 @@ class UI {
   }
 
   ensureToastContainer() {
-    const c = document.createElement('div');
-    c.id = 'toastContainer';
-    c.className = 'toast-container';
+    const c = document.createElement('div'); c.id = 'toastContainer'; c.className = 'toast-container';
     document.body.appendChild(c);
     return c;
   }
 
-  /* Modals helpers */
-  buildingRect(key) {
-    const map = { keep: '#castle', farm: '.h1', lumberYard: '.h2', stoneQuarry: '.h3', market: '.t1', archeryRange: '.t2', infirmary: '.t3', barracks: '.t4' };
-    const el = document.querySelector(map[key]);
-    return el ? el.getBoundingClientRect() : { left: window.innerWidth/2, top: window.innerHeight/2, width: 0, height: 0 };
+  renderNotifications() {
+    // rendered in mail/notifications panel
   }
 
   showRaid(target, wonOverride) {
@@ -807,46 +1079,39 @@ class UI {
     pop.classList.add('open');
   }
 
-  closeRaid() {
-    document.getElementById('raidPop').classList.remove('open');
-  }
+  closeRaid() { document.getElementById('raidPop').classList.remove('open'); }
 }
 
-/* ---------- Audio (Web Audio API) ---------- */
+/* ---------- Audio ---------- */
 class Audio {
   constructor() {
     this.ctx = null;
     this.enabled = false;
     this.button = document.getElementById('audio-toggle');
-    if (this.button) {
-      this.button.addEventListener('click', () => this.toggle());
-    }
+    if (this.button) this.button.addEventListener('click', () => this.toggle());
   }
-
-  ensure() {
-    if (this.ctx) return;
-    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-  }
-
+  ensure() { if (this.ctx) return; this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
   toggle() {
     this.ensure();
     this.enabled = !this.enabled;
     this.button.textContent = this.enabled ? '🔊' : '🔇';
     if (this.enabled && this.ctx.state === 'suspended') this.ctx.resume();
   }
-
   play(type) {
     if (!this.enabled || !this.ctx) return;
     const t = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-    if (type === 'click') { osc.frequency.setValueAtTime(600, t); osc.frequency.exponentialRampToValueAtTime(900, t + 0.08); gain.gain.setValueAtTime(0.1, t); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.1); osc.start(t); osc.stop(t + 0.12); }
-    else if (type === 'coin') { osc.frequency.setValueAtTime(800, t); osc.frequency.exponentialRampToValueAtTime(1400, t + 0.1); gain.gain.setValueAtTime(0.12, t); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.2); osc.start(t); osc.stop(t + 0.22); }
-    else if (type === 'build') { osc.frequency.setValueAtTime(220, t); osc.frequency.linearRampToValueAtTime(440, t + 0.15); gain.gain.setValueAtTime(0.15, t); gain.gain.linearRampToValueAtTime(0.01, t + 0.3); osc.start(t); osc.stop(t + 0.32); }
-    else if (type === 'win') { [440, 554, 659, 880].forEach((f, i) => { const o = this.ctx.createOscillator(); const g = this.ctx.createGain(); o.frequency.value = f; o.connect(g); g.connect(this.ctx.destination); g.gain.setValueAtTime(0.1, t + i*0.06); g.gain.exponentialRampToValueAtTime(0.01, t + i*0.06 + 0.25); o.start(t + i*0.06); o.stop(t + i*0.06 + 0.25); }); }
-    else if (type === 'lose') { osc.frequency.setValueAtTime(180, t); osc.frequency.exponentialRampToValueAtTime(90, t + 0.4); gain.gain.setValueAtTime(0.2, t); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.5); osc.start(t); osc.stop(t + 0.55); }
+    const mk = (freq, gainV, dur) => {
+      const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+      o.connect(g); g.connect(this.ctx.destination);
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(gainV, t); g.gain.exponentialRampToValueAtTime(0.01, t + dur);
+      o.start(t); o.stop(t + dur);
+    };
+    if (type === 'click') { mk(600, 0.1, 0.1); mk(900, 0.05, 0.05); }
+    else if (type === 'coin') { mk(800, 0.12, 0.15); mk(1400, 0.06, 0.15); }
+    else if (type === 'build') { mk(220, 0.15, 0.2); mk(440, 0.1, 0.2); }
+    else if (type === 'win') { [440, 554, 659, 880].forEach((f, i) => mk(f, 0.1, 0.25, t + i * 0.06)); }
+    else if (type === 'lose') { mk(180, 0.2, 0.5); mk(90, 0.1, 0.4); }
   }
 }
 
@@ -854,27 +1119,14 @@ class Audio {
 class Particles {
   constructor() {
     this.layer = document.getElementById('particles');
-    this.style = document.createElement('style');
-    this.style.textContent = `
-      .spark {
-        position: absolute;
-        width: 7px; height: 7px;
-        background: #ffd78a;
-        border-radius: 50%;
-        box-shadow: 0 0 12px #ffd78a;
-        opacity: 0;
-        pointer-events: none;
-      }
-      .spark.fly {
-        transition: transform 0.5s ease-out, opacity 0.5s ease;
-      }
-    `;
-    if (!document.getElementById('particle-style')) {
-      this.style.id = 'particle-style';
-      document.head.appendChild(this.style);
+    let style = document.getElementById('particle-style');
+    if (!style) {
+      style = document.createElement('style'); style.id = 'particle-style';
+      style.textContent = `.spark{position:absolute;width:7px;height:7px;background:#ffd78a;border-radius:50%;box-shadow:0 0 12px #ffd78a;opacity:0;pointer-events:none}
+        .spark.fly{transition:transform .5s ease-out,opacity .5s ease}`;
+      document.head.appendChild(style);
     }
   }
-
   burst(rect, count = 12) {
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -885,16 +1137,10 @@ class Particles {
       const vel = 2 + Math.random() * 5;
       const tx = Math.cos(angle) * vel * 22;
       const ty = Math.sin(angle) * vel * 22;
-      d.style.left = cx + 'px';
-      d.style.top = cy + 'px';
-      d.style.setProperty('--tx', tx + 'px');
-      d.style.setProperty('--ty', ty + 'px');
+      d.style.left = cx + 'px'; d.style.top = cy + 'px';
+      d.style.setProperty('--tx', tx + 'px'); d.style.setProperty('--ty', ty + 'px');
       this.layer.appendChild(d);
-      requestAnimationFrame(() => {
-        d.classList.add('fly');
-        d.style.transform = `translate(${tx}px, ${ty}px)`;
-        d.style.opacity = 0;
-      });
+      requestAnimationFrame(() => { d.classList.add('fly'); d.style.transform = `translate(${tx}px, ${ty}px)`; d.style.opacity = 0; });
       setTimeout(() => d.remove(), 600);
     }
   }
@@ -906,9 +1152,9 @@ window.addEventListener('DOMContentLoaded', () => {
   game.ui = new UI(game);
   game.audio = new Audio();
   game.particles = new Particles();
+  game.map = new MapView(game);
   game.start();
   window.game = game;
-  // expose for HTML inline handlers
   window.openPanel = (name) => game.ui.switchPanel(name);
   window.closeModal = () => game.ui.closeModal();
   window.closeRaid = () => game.ui.closeRaid();
