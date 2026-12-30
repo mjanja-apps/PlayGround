@@ -42,7 +42,8 @@
 
   <!-- World map layer (hidden by default) -->
   <div class="map-view" id="mapView">
-    <div class="map-layer"></div>
+    <button id="mapClose" class="close" style="position:fixed;top:14px;right:18px;z-index:50">×</button>
+    <div id="mapLayer" class="map-layer"></div>
   </div>
 
   <!-- Top bar -->
@@ -79,6 +80,7 @@
         <div class="plus" title="Production">+</div>
       </div>
     </div>
+    <div class="shield-bar" id="shieldTimer" style="margin-left:10px;padding:6px 10px;background:rgba(35,38,38,.9);border:1px solid #656957;border-radius:20px;font-size:11px;color:#e8cd82">No shield</div>
   </div>
 
   <!-- Right quick panel -->
@@ -86,6 +88,7 @@
     <button class="round" data-modal="army">⚔️</button>
     <button class="round" data-modal="quests">📜<i class="badge">0</i></button>
     <button class="round" data-modal="map">🗺️</button>
+    <button class="round" data-modal="marches">🚶</button>
     <button class="round" data-modal="shop">🛒</button>
   </div>
 
