@@ -1,8 +1,10 @@
-/* Realm of Eldoria — Frontend (Rust API client)
-   Talks to the Rust backend at /api/* */
+/* Realm of Eldoria — Frontend (Rust API client, data-driven)
+   All game constants (buildings, troops, raids, heroes, quests, research)
+   are fetched from /api/data — no hardcoded game data on the client. */
 
 const API = '';
 let state = null;
+let gamedata = null;
 let ui = null;
 let audio = null;
 let particles = null;
@@ -17,6 +19,10 @@ async function api(path, method = 'GET', body = null) {
     if (body) opts.body = JSON.stringify(body);
     const res = await fetch(`${API}/api${path}`, opts);
     return res.json();
+}
+
+async function loadData() {
+    gamedata = await api('/data');
 }
 
 async function loadState() {
@@ -35,6 +41,66 @@ async function doAction(path, body, successMsg, errorMsg, refreshPanel = null) {
         ui.toast(errorMsg || r.msg, 'error');
     }
     return r;
+}
+
+/* ==================== Helpers (data-driven) ==================== */
+
+function findDef(arr, key) { return arr.find(x => x.key === key); }
+function getBuildingDef(key) { return findDef(gamedata.buildings, key); }
+function getTroopDef(key) { return findDef(gamedata.troops, key); }
+function getRaidDef(id) { return gamedata.raids.find(x => x.id === id); }
+function getHeroDef(id) { return findDef(gamedata.heroes, id); }
+function getQuestDef(id) { return findDef(gamedata.quests, id); }
+function getResearchDef(key) { return findDef(gamedata.research, key); }
+
+function format(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'K';
+    return Math.floor(n).toString();
+}
+
+function formatTime(secs) {
+    secs = Math.max(0, Math.floor(secs));
+    const h = Math.floor(secs / 3600);
+    const m = Math.floor((secs % 3600) / 60);
+    const s = secs % 60;
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+}
+
+function canAfford(cost) {
+    return gamedata.resource_keys.every(k => (state.resources[k] || 0) >= (cost[k] || 0));
+}
+
+function buildingCost(key) {
+    const b = state.buildings[key];
+    const d = getBuildingDef(key);
+    if (!b || !d || b.level >= d.max_level) return null;
+    const lvl = b.level;
+    const cost = {};
+    gamedata.resource_keys.forEach(rk => {
+        const base = d.base_cost[rk] || 0;
+        cost[rk] = Math.floor(base * Math.pow(d.cost_mul, lvl));
+    });
+    const time = Math.floor(d.base_time * Math.pow(d.time_mul, lvl));
+    return { level: lvl + 1, cost, time };
+}
+
+function getArmyPower() {
+    let infMul = 1, arcMul = 1, cavMul = 1;
+    const hInf = state.heroes.find(h => h.id === 'aldric' && h.unlocked);
+    const hArc = state.heroes.find(h => h.id === 'sylva' && h.unlocked);
+    const rMeta = state.research.metallurgy;
+    if (hInf) infMul += 0.18 * (1 + (hInf.level - 1) * 0.02);
+    if (hArc) arcMul += 0.15 * (1 + (hArc.level - 1) * 0.02);
+    if (rMeta) cavMul += 0.10 * rMeta.level;
+    const dInf = getTroopDef('infantry');
+    const dArc = getTroopDef('archers');
+    const dCav = getTroopDef('cavalry');
+    return state.army.infantry * dInf.power * infMul +
+        state.army.archers * dArc.power * arcMul +
+        state.army.cavalry * dCav.power * cavMul;
 }
 
 /* ==================== UI Class ==================== */
@@ -119,22 +185,22 @@ class UI {
         $('#mapView').classList.remove('active');
     }
 
-    /* ---- Row builders ---- */
+    /* ---- Row builders (all data-driven) ---- */
 
     castleRows() {
         return Object.entries(state.buildings).map(([key, b]) => {
-            const d = BUILDING_DATA.find(x => x[0] === key);
+            const d = getBuildingDef(key);
             if (!d) return null;
-            const calc = buildingCost(state, key);
+            const calc = buildingCost(key);
             const busy = state.buildQueue.some(q => q.building === key && q.status === 'building');
             const canUp = calc && canAfford(calc.cost) && !busy;
             const isMax = !calc;
-            const produce = d[3] !== 'null'
-                ? `+ ${format(Math.floor((b.level || 1) * d[8]))} /h ${RESOURCE_NAMES[d[3]]}`
+            const produce = d.produces !== 'null'
+                ? `+ ${format(Math.floor((b.level || 1) * d.prod_per_level))} /h ${d.produces}`
                 : '';
             const q = state.buildQueue.find(x => x.building === key && x.status === 'building');
             let html = `<div class="card" data-key="${key}" ${isMax ? 'class="card locked"' : ''}>
-                <div class="card-icon">${d[2]}</div><b>${d[1]}</b>
+                <div class="card-icon">${d.icon}</div><b>${d.name}</b>
                 <div class="cost">Lv ${b.level || 1}${isMax ? ' · MAX' : ''}</div>`;
             if (busy && q) {
                 const rem = Math.max(0, (q.finish - Date.now()) / 1000);
@@ -142,8 +208,13 @@ class UI {
                     <div class="progress-track"><span style="width:${((q.time - rem) / q.time * 100)}%"></span></div>
                     <div class="card-action" style="font-size:9px">Tap to claim when done</div>`;
             } else {
-                html += `<div class="card-action">${calc ? 'Next: ' + Object.entries(calc.cost).map(([k, v]) => `${RESOURCE_ICONS[k]}${format(v)}`).join(' · ') : 'Maxed'}</div>
-                    ${produce ? `<div class="progress-track" title="${produce}"><span style="width:${Math.min(100, (b.level || 1) / d[6] * 100)}%"></span></div>` : ''}
+                const costStr = Object.entries(calc.cost).filter(([k,v]) => v > 0)
+                    .map(([k,v]) => {
+                        const ic = gamedata.resource_icons.find(x => x[0] === k);
+                        return `${ic ? ic[1] : ''}${format(v)}`;
+                    }).join(' · ');
+                html += `<div class="card-action">${calc ? `Next: ${costStr}` : 'Maxed'}</div>
+                    ${produce ? `<div class="progress-track" title="${produce}"><span style="width:${Math.min(100, (b.level || 1) / d.max_level * 100)}%"></span></div>` : ''}
                     <div class="card-action" style="font-size:9px;color:#94bd93">${produce}</div>`;
             }
             html += `</div>`;
@@ -187,13 +258,13 @@ class UI {
 
     heroRows() {
         return state.heroes.map(h => {
-            const d = HERO_DATA.find(x => x[0] === h.id);
+            const d = getHeroDef(h.id);
             if (!d) return null;
             return {
                 html: `<div class="card ${h.unlocked ? '' : 'locked'}">
-                    <div class="card-icon">${d[2]}</div><b>${d[1]}</b>
-                    <div class="cost">${d[3]} · Lv ${h.level}</div>
-                    <div class="card-action">${h.unlocked ? d[4] : 'Locked'}</div></div>`,
+                    <div class="card-icon">${d.icon}</div><b>${d.name}</b>
+                    <div class="cost">${d.role} · Lv ${h.level}</div>
+                    <div class="card-action">${h.unlocked ? d.skill : 'Locked'}</div></div>`,
                 onClick: () => {
                     if (!h.unlocked) { ui.toast('Hero locked'); return; }
                     doAction('/api/hero_level_up', { hero_id: h.id }, null, null, 'heroes');
@@ -203,60 +274,69 @@ class UI {
     }
 
     armyRows() {
-        return Object.entries(TROOP_DATA).map(([type, d]) => {
-            const count = state.army[type] || 0;
-            const marching = state.marching[type] || 0;
+        return gamedata.troops.map(d => {
+            const count = state.army[d.key] || 0;
+            const marching = state.marching[d.key] || 0;
             const avail = count - marching;
-            const unlocked = state.level >= d[6];
-            const can = unlocked && canAfford(TROOP_COST[type]) && avail > 0;
+            const unlocked = state.level >= d.unlock_level;
+            const cost = {};
+            cost[d.cost_resource] = d.cost;
+            const can = unlocked && canAfford(cost) && avail > 0;
             return {
-                html: `<div class="card ${!unlocked ? 'locked' : ''}" id="army-${type}">
-                    <div class="card-icon">${d[2]}</div><b>${d[1]}</b>
-                    <div class="cost">${format(count)} total · ${format(avail)} free · ${format(state.army[`wounded_${type}`] || 0)} wounded</div>
-                    <div class="card-action">${marching > 0 ? marching + ' marching' : (can ? `Train ${d[4]}` : 'Locked')}</div></div>`,
+                html: `<div class="card ${!unlocked ? 'locked' : ''}" id="army-${d.key}">
+                    <div class="card-icon">${d.icon}</div><b>${d.name}</b>
+                    <div class="cost">${format(count)} total · ${format(avail)} free · ${format(state.army[`wounded_${d.key}`] || 0)} wounded</div>
+                    <div class="card-action">${marching > 0 ? marching + ' marching' : (can ? `Train ${d.count}` : 'Locked')}</div></div>`,
                 onClick: () => {
-                    if (!unlocked) { ui.toast(`Keep LV ${d[6]} required`, 'error'); return; }
+                    if (!unlocked) { ui.toast(`Keep LV ${d.unlock_level} required`, 'error'); return; }
                     if (!can) { ui.toast('Not enough resources', 'error'); return; }
-                    doAction('/api/train', { troop_type: type }, null, null, 'army');
+                    doAction('/api/train', { troop_type: d.key }, null, null, 'army');
                 },
             };
         });
     }
 
     researchRows() {
-        return Object.entries(state.research).map(([key, d]) => {
-            const maxed = d.level >= d.max_level;
-            const can = canAfford(RESEARCH_COST[key]) && !maxed;
+        return gamedata.research.map(d => {
+            const r = state.research[d.key];
+            const maxed = r.level >= d.max_level;
+            const cost = { food: d.cost_food, wood: d.cost_wood, stone: d.cost_stone, gold: d.cost_gold };
+            const can = canAfford(cost) && !maxed;
             return {
                 html: `<div class="card ${maxed ? 'locked' : ''}">
-                    <div class="card-icon">${RESEARCH_ICONS[key]}</div><b>${RESEARCH_NAMES[key]}</b>
-                    <div class="cost">Lv ${d.level}/${d.max_level} · ${RESEARCH_DESC[key]}</div>
+                    <div class="card-icon">${d.icon}</div><b>${d.name}</b>
+                    <div class="cost">Lv ${r.level}/${d.max_level} · ${d.desc}</div>
                     <div class="card-action">${can ? 'Research' : (maxed ? 'Maxed' : 'Locked')}</div></div>`,
                 onClick: () => {
                     if (maxed) { ui.toast('Max level'); return; }
                     if (!can) { ui.toast('Not enough resources', 'error'); return; }
-                    doAction('/api/research', { research_id: key }, null, null, 'research');
+                    doAction('/api/research', { research_id: d.key }, null, null, 'research');
                 },
             };
         });
     }
 
     mapRows() {
-        return RAID_TARGETS.map(t => {
+        return gamedata.raids.map(t => {
             const power = getArmyPower();
-            const can = power >= t[4];
+            const can = power >= t.min_power;
             return {
                 html: `<div class="card ${can ? '' : 'locked'}">
-                    <div class="card-icon">${t[2]}</div><div class="tile-name">${t[1]}</div>
-                    <div class="tile-lvl">Lv ${t[3]} · need ${format(t[4])} power</div>
+                    <div class="card-icon">${t.icon}</div><div class="tile-name">${t.name}</div>
+                    <div class="tile-lvl">Lv ${t.level} · need ${format(t.min_power)} power</div>
                     <div class="card-action">${can ? 'Instant Raid' : 'Too weak'}</div></div>`,
                 onClick: () => {
                     if (!can) { ui.toast('Army too weak', 'error'); return; }
-                    $('#raidTitle').textContent = `${t[1]} Raid`;
-                    $('#raidText').innerHTML = `Enemy strength: ${format(t[4])}<br>Your power: ${format(power)}<br>Reward: ${Object.entries(t[5]).map(([k, v]) => `${RESOURCE_ICONS[k]}${format(v)}`).join(' · ')}`;
+                    $('#raidTitle').textContent = `${t.name} Raid`;
+                    const rewardStr = Object.entries(t.rewards).filter(([k,v]) => v > 0)
+                        .map(([k,v]) => {
+                            const ic = gamedata.resource_icons.find(x => x[0] === k);
+                            return `${ic ? ic[1] : ''}${format(v)}`;
+                        }).join(' · ');
+                    $('#raidText').innerHTML = `Enemy strength: ${format(t.min_power)}<br>Your power: ${format(power)}<br>Reward: ${rewardStr}`;
                     $('#raidPop').classList.add('open');
                     $('#raidAction').onclick = () => {
-                        doAction('/api/raid', { target_id: t[0] }, null, null);
+                        doAction('/api/raid', { target_id: t.id }, null, null);
                         this.closeRaid();
                     };
                 },
@@ -266,14 +346,14 @@ class UI {
 
     questRows() {
         return state.quests.map(q => {
-            const t = QUEST_TEMPLATES.find(x => x[0] === q.id);
+            const t = getQuestDef(q.id);
             if (!t) return null;
-            const done = q.progress >= t[4];
+            const done = q.progress >= t.need;
             return {
                 html: `<div class="card ${q.claimed ? 'locked' : ''}">
-                    <div class="card-icon">📜</div><b>${t[1]}</b>
-                    <div class="cost">${q.progress} / ${t[4]}</div>
-                    <div class="progress-track"><span style="width:${(q.progress / t[4] * 100)}%"></span></div>
+                    <div class="card-icon">📜</div><b>${t.name}</b>
+                    <div class="cost">${q.progress} / ${t.need}</div>
+                    <div class="progress-track"><span style="width:${(q.progress / t.need * 100)}%"></span></div>
                     <div class="card-action">${q.claimed ? 'Claimed' : (done ? 'Claim reward' : 'In progress')}</div></div>`,
                 onClick: () => {
                     if (q.claimed) { ui.toast('Already claimed'); return; }
@@ -288,11 +368,14 @@ class UI {
         return state.marches.filter(m => m.status !== 'done').map(m => {
             const rem = Math.max(0, (m.arrive - Date.now()) / 1000);
             const troops = Object.entries(m.troops).filter(([k, v]) => v > 0)
-                .map(([k, v]) => `${TROOP_ICONS[k]}${format(v)}`).join(' · ');
+                .map(([k, v]) => {
+                    const d = getTroopDef(k);
+                    return `${d ? d.icon : ''}${format(v)}`;
+                }).join(' · ');
             return {
                 html: `<div class="card"><div class="card-icon">${m.type === 'gather' ? '🌾' : '⚔️'}</div><b>${m.target_name}</b>
                     <div class="cost">${m.status === 'returning' ? 'Returning' : 'Marching'} · ${troops}</div>
-                    <div class="progress-track"><span style="width:${Math.max(0, 100 - rem / ((m.arrive - m.depart) / 1000) * 100)}%"></span></div>
+                    <div class="progress-track"><span style="width:${Math.max(0,100 - rem / ((m.arrive - m.depart)/1000) * 100)}%"></span></div>
                     <div class="card-action">${formatTime(rem)}</div></div>`,
                 onClick: () => {
                     if (m.status === 'marching' || m.status === 'at_target') {
@@ -312,7 +395,6 @@ class UI {
 
     purchase(costGold, gain) {
         if (state.resources.gold < costGold) { ui.toast(`Need ${format(costGold)} gold`, 'error'); return; }
-        // Client-optimistic: server validates
         doAction('/api/shield', { hours: 0 }, 'Purchase complete', null); // placeholder
     }
 
@@ -321,7 +403,6 @@ class UI {
             <b>Market Trade</b><div style="margin-top:8px">10K Stone → 8K Gold</div>
             <button class="btn" id="tradeStoneGold">Trade Now</button></div>`;
         $('#tradeStoneGold')?.addEventListener('click', () => {
-            // Server doesn't have trade endpoint yet, do client-side
             if (state.resources.stone >= 10000) {
                 ui.toast('Trade complete');
                 this.closeModal();
@@ -366,11 +447,12 @@ class UI {
         this.updateXP();
         this.updateBadges();
         this.updateTimers();
+        if (this.activePanel === 'marches') this.switchPanel('marches');
         if (mapView) mapView.render();
     }
 
     updateResources() {
-        RESOURCE_KEYS.forEach(k => { const el = $(`#${k}`); if (el) el.textContent = format(state.resources[k]); });
+        gamedata.resource_keys.forEach(k => { const el = $(`#${k}`); if (el) el.textContent = format(state.resources[k]); });
         $$('.res').forEach(res => {
             const key = res.getAttribute('data-res');
             if (!key) return;
@@ -427,7 +509,6 @@ class UI {
     }
 
     exportSave() {
-        // Fetch raw save from server? Not exposed yet. Just toast.
         ui.toast('Save is server-persisted');
     }
 
@@ -440,9 +521,14 @@ class UI {
         const title = $('#raidTitle');
         const text = $('#raidText');
         const btn = $('#raidAction');
-        title.textContent = `${target[1]} Raid`;
+        title.textContent = `${target.name} Raid`;
         const power = getArmyPower();
-        text.innerHTML = `Enemy strength: ${format(target[4])}<br>Your power: ${format(power)}<br>Reward: ${Object.entries(target[5]).map(([k, v]) => `${RESOURCE_ICONS[k]}${format(v)}`).join(' · ')}`;
+        const rewardStr = Object.entries(target.rewards).filter(([k,v]) => v > 0)
+            .map(([k,v]) => {
+                const ic = gamedata.resource_icons.find(x => x[0] === k);
+                return `${ic ? ic[1] : ''}${format(v)}`;
+            }).join(' · ');
+        text.innerHTML = `Enemy strength: ${format(target.min_power)}<br>Your power: ${format(power)}<br>Reward: ${rewardStr}`;
         btn.disabled = false;
         btn.textContent = wonOverride !== null ? (wonOverride ? 'Claim Victory' : 'Raid Again') : 'Raid';
         pop.classList.add('open');
@@ -453,7 +539,7 @@ class UI {
     }
 }
 
-/* ==================== Map View (client-side render) ==================== */
+/* ==================== Map View ==================== */
 
 class MapView {
     constructor() {
@@ -542,7 +628,10 @@ class MapView {
             const inf = parseInt($('#mInf').value) || 0;
             const arc = parseInt($('#mArc').value) || 0;
             const cav = parseInt($('#mCav').value) || 0;
-            const power = inf * 1 + arc * 1.3 + cav * 2.1;
+            const dInf = getTroopDef('infantry');
+            const dArc = getTroopDef('archers');
+            const dCav = getTroopDef('cavalry');
+            const power = inf * dInf.power + arc * dArc.power + cav * dCav.power;
             $('#marchETA').textContent = `ETA: ${formatTime(30 + Math.random() * 150)} · Power: ${format(power)}`;
         };
         ['mInf', 'mArc', 'mCav'].forEach(id => $(`#${id}`).addEventListener('input', calcETA));
@@ -560,148 +649,6 @@ class MapView {
         this.modal.classList.add('open');
     }
 }
-
-/* ==================== Helpers ==================== */
-
-function format(n) {
-    if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
-    if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1) + 'K';
-    return Math.floor(n).toString();
-}
-
-function formatTime(secs) {
-    secs = Math.max(0, Math.floor(secs));
-    const h = Math.floor(secs / 3600);
-    const m = Math.floor((secs % 3600) / 60);
-    const s = secs % 60;
-    if (h > 0) return `${h}h ${m}m ${s}s`;
-    if (m > 0) return `${m}m ${s}s`;
-    return `${s}s`;
-}
-
-function canAfford(cost) {
-    return RESOURCE_KEYS.every(k => (state.resources[k] || 0) >= (cost[k] || 0));
-}
-
-function buildingCost(state, key) {
-    const b = state.buildings[key];
-    const d = BUILDING_DATA.find(x => x[0] === key);
-    if (!b || !d || b.level >= d[6]) return null;
-    const base = BUILDING_BASE_COST[key];
-    const mul = d[4];
-    const lvl = b.level;
-    const cost = {
-        food: Math.floor((base.food || 0) * Math.pow(mul, lvl)),
-        wood: Math.floor((base.wood || 0) * Math.pow(mul, lvl)),
-        stone: Math.floor((base.stone || 0) * Math.pow(mul, lvl)),
-        gold: Math.floor((base.gold || 0) * Math.pow(mul, lvl)),
-    };
-    const time = Math.floor(d[5] * Math.pow(d[6], lvl));
-    return { level: lvl + 1, cost, time };
-}
-
-function getArmyPower() {
-    let infMul = 1, arcMul = 1, cavMul = 1;
-    const hInf = state.heroes.find(h => h.id === 'aldric' && h.unlocked);
-    const hArc = state.heroes.find(h => h.id === 'sylva' && h.unlocked);
-    const rMeta = state.research.metallurgy;
-    if (hInf) infMul += 0.18 * (1 + (hInf.level - 1) * 0.02);
-    if (hArc) arcMul += 0.15 * (1 + (hArc.level - 1) * 0.02);
-    if (rMeta) cavMul += 0.10 * rMeta.level;
-    return state.army.infantry * 1.0 * infMul +
-        state.army.archers * 1.3 * arcMul +
-        state.army.cavalry * 2.1 * cavMul;
-}
-
-/* ==================== Constants (mirror of Rust) ==================== */
-
-const BUILDING_DATA = [
-    ["keep", "Royal Keep", "🏰", "null", 1.6, 90, 1.55, 30, 1, 0],
-    ["farm", "Farm", "🌾", "food", 1.55, 60, 1.5, 25, 1, 480],
-    ["lumber", "Lumber Yard", "🪵", "wood", 1.55, 60, 1.5, 25, 1, 390],
-    ["quarry", "Stone Quarry", "⛏️", "stone", 1.55, 60, 1.5, 22, 1, 240],
-    ["market", "Market", "🏪", "null", 1.6, 100, 1.5, 18, 4, 0],
-    ["range", "Archery Range", "🏹", "null", 1.6, 110, 1.5, 20, 5, 0],
-    ["infirm", "Infirmary", "🏥", "null", 1.6, 80, 1.5, 16, 3, 0],
-    ["barracks", "Barracks", "🛡️", "null", 1.6, 100, 1.5, 18, 6, 0],
-    ["wall", "City Wall", "🧱", "null", 1.65, 140, 1.6, 20, 8, 0],
-];
-
-const BUILDING_BASE_COST = {
-    keep: { wood: 20000, stone: 12000 },
-    farm: { wood: 5000, stone: 2000 },
-    lumber: { wood: 4000, stone: 1500 },
-    quarry: { wood: 6000, stone: 3000 },
-    market: { wood: 9000, gold: 5000 },
-    range: { wood: 11000, stone: 6000 },
-    infirm: { wood: 3500, stone: 2500 },
-    barracks: { wood: 7000, food: 6000 },
-    wall: { stone: 15000, wood: 8000 },
-};
-
-const TROOP_DATA = [
-    ["infantry", "Infantry", "🛡️", 8000, 1.0, 100, 1, 45],
-    ["archers", "Archers", "🏹", 11000, 1.3, 70, 5, 55],
-    ["cavalry", "Cavalry", "🐎", 7000, 2.1, 150, 8, 75],
-];
-
-const TROOP_COST = {
-    infantry: { food: 8000 },
-    archers: { wood: 11000 },
-    cavalry: { gold: 7000 },
-};
-
-const TROOP_ICONS = { infantry: '🛡️', archers: '🏹', cavalry: '🐎' };
-
-const RAID_TARGETS = [
-    ["eldwood", "Eldwood", "🌲", 18, 600, { food: 25000, wood: 20000, gold: 5000 }, 12, 60],
-    ["goblinFort", "Goblin Fort", "🏰", 20, 1400, { food: 30000, stone: 25000, gold: 6000 }, 16, 110],
-    ["stonePeaks", "Stone Peaks", "⛰️", 24, 2600, { food: 45000, wood: 35000, stone: 18000, gold: 9000 }, 24, 180],
-];
-
-const HERO_DATA = [
-    ["merlin", "Merlin", "🧙", "Support", "Gathering bonus"],
-    ["aldric", "Aldric", "🗡️", "Infantry", "Attack bonus"],
-    ["sylva", "Sylva", "🏹", "Ranged", "Attack bonus"],
-];
-
-const RESOURCE_KEYS = ["food", "wood", "stone", "gold"];
-const RESOURCE_ICONS = { food: "🌾", wood: "🪵", stone: "⛏️", gold: "💰" };
-const RESOURCE_NAMES = { food: "Food", wood: "Wood", stone: "Stone", gold: "Gold" };
-
-const RESEARCH_ICONS = { logistics: "📦", metallurgy: "⚒️", archery: "🏹" };
-const RESEARCH_NAMES = { logistics: "Logistics", metallurgy: "Metallurgy", archery: "Advanced Archery" };
-const RESEARCH_DESC = { logistics: "+10% march capacity", metallurgy: "+10% cavalry power", archery: "+10% archer power" };
-const RESEARCH_COST = {
-    logistics: { food: 50000, wood: 40000 },
-    metallurgy: { stone: 60000, gold: 30000 },
-    archery: { food: 70000, wood: 30000 },
-};
-
-const QUEST_TEMPLATES = [
-    ["dailyOrders", "Daily Orders", "collect", "food", 3, 5000, 0, 8, true],
-    ["defeatRaiders", "Defeat Raiders", "raid", "null", 25, 15000, 10000, 15, true],
-    ["royalUpgrade", "Royal Upgrade", "build", "keep", 1, 10000, 8000, 20, false],
-    ["trainTroops", "Train Army", "train", "null", 1000, 8000, 0, 10, true],
-];
-
-/* ==================== Boot ==================== */
-
-window.addEventListener('DOMContentLoaded', async () => {
-    ui = new UI();
-    audio = new Audio();
-    particles = new Particles();
-    mapView = new MapView();
-    await loadState();
-
-    // Poll for server state updates (game ticks happen server-side)
-    pollInterval = setInterval(loadState, 2000);
-
-    window.openPanel = (name) => ui.switchPanel(name);
-    window.closeModal = () => ui.closeModal();
-    window.closeRaid = () => ui.closeRaid();
-    window.raid = (id) => { $('#raidAction').onclick = () => { doAction('/api/raid', { target_id: id }, null, null); ui.closeRaid(); }; };
-});
 
 /* ==================== Audio ==================== */
 
@@ -778,3 +725,21 @@ class Particles {
         }
     }
 }
+
+/* ==================== Boot ==================== */
+
+window.addEventListener('DOMContentLoaded', async () => {
+    await loadData();
+    ui = new UI();
+    audio = new Audio();
+    particles = new Particles();
+    mapView = new MapView();
+    await loadState();
+
+    pollInterval = setInterval(loadState, 2000);
+
+    window.openPanel = (name) => ui.switchPanel(name);
+    window.closeModal = () => ui.closeModal();
+    window.closeRaid = () => ui.closeRaid();
+    window.raid = (id) => { $('#raidAction').onclick = () => { doAction('/api/raid', { target_id: id }, null, null); ui.closeRaid(); }; };
+});

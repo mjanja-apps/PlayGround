@@ -243,7 +243,7 @@ async fn main() {
     let port = std::env::var("PORT")
         .ok()
         .and_then(|value| value.parse().ok())
-        .unwrap_or(3002);
+        .unwrap_or(3000);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
     println!("Realm of Eldoria server listening on http://{}", addr);
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
