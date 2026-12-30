@@ -4,10 +4,10 @@
   "xp": 722,
   "xp_to_next": 1000,
   "resources": {
-    "food": 1736005,
-    "wood": 806003,
-    "stone": 432001,
-    "gold": 96401
+    "food": 1743005,
+    "wood": 812003,
+    "stone": 436001,
+    "gold": 99401
   },
   "storage_cap": {
     "food": 2000000,
@@ -22,32 +22,16 @@
     "gold": 250
   },
   "buildings": {
-    "infirm": {
-      "level": 3,
-      "finish": 0
-    },
-    "quarry": {
-      "level": 9,
-      "finish": 0
-    },
     "farm": {
       "level": 12,
-      "finish": 0
-    },
-    "wall": {
-      "level": 1,
-      "finish": 0
-    },
-    "lumber": {
-      "level": 10,
       "finish": 0
     },
     "barracks": {
       "level": 1,
       "finish": 0
     },
-    "range": {
-      "level": 5,
+    "infirm": {
+      "level": 3,
       "finish": 0
     },
     "keep": {
@@ -57,10 +41,26 @@
     "market": {
       "level": 4,
       "finish": 0
+    },
+    "lumber": {
+      "level": 10,
+      "finish": 0
+    },
+    "wall": {
+      "level": 1,
+      "finish": 0
+    },
+    "range": {
+      "level": 5,
+      "finish": 0
+    },
+    "quarry": {
+      "level": 9,
+      "finish": 0
     }
   },
   "army": {
-    "infantry": 11115,
+    "infantry": 11615,
     "archers": 7000,
     "cavalry": 2716,
     "wounded_infantry": 1837,
@@ -68,7 +68,7 @@
     "wounded_cavalry": 464
   },
   "marching": {
-    "infantry": 500,
+    "infantry": 0,
     "archers": 0,
     "cavalry": 0
   },
@@ -156,13 +156,20 @@
         "cavalry": 0
       },
       "depart": 1798637495671,
-      "arrive": 1798637555671,
-      "status": "marching",
+      "arrive": 1798637704461,
+      "status": "done",
       "power": 500.0
     }
   ],
   "build_queue": [],
   "notifications": [
+    {
+      "id": 1798637705461,
+      "text": "Gathered 20.0K resources from 🌾 food",
+      "time": 1798637705461,
+      "type": "success",
+      "read": false
+    },
     {
       "id": 1798637495634,
       "text": "Victory at Eldwood",
@@ -191,7 +198,7 @@
       "kind": "food",
       "x": 46.02930052069032,
       "y": 30.957191391261848,
-      "amount": 126302,
+      "amount": 106302,
       "level": 10,
       "icon": "🌾"
     },
@@ -707,5 +714,5 @@
   "night": false,
   "shield_until": 1798666295652,
   "last_save": 1798636960902,
-  "last_tick": 1798637496460
+  "last_tick": 1798637705461
 }
