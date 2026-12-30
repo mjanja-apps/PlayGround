@@ -16,3 +16,8 @@ screenshots/
 .opencode-web/
 
 node_modules/
+
+
+# Added by cargo
+
+/target

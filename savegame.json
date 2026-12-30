@@ -1,0 +1,680 @@
+{
+  "player_name": "Lady Rowan",
+  "level": 12,
+  "xp": 695,
+  "xp_to_next": 1000,
+  "resources": {
+    "food": 1762005,
+    "wood": 820003,
+    "stone": 428001,
+    "gold": 92401
+  },
+  "storage_cap": {
+    "food": 2000000,
+    "wood": 1500000,
+    "stone": 1000000,
+    "gold": 500000
+  },
+  "production": {
+    "food": 1200,
+    "wood": 800,
+    "stone": 300,
+    "gold": 250
+  },
+  "buildings": {
+    "barracks": {
+      "level": 1,
+      "finish": 0
+    },
+    "farm": {
+      "level": 12,
+      "finish": 0
+    },
+    "lumber": {
+      "level": 10,
+      "finish": 0
+    },
+    "wall": {
+      "level": 1,
+      "finish": 0
+    },
+    "infirm": {
+      "level": 3,
+      "finish": 0
+    },
+    "range": {
+      "level": 5,
+      "finish": 0
+    },
+    "market": {
+      "level": 4,
+      "finish": 0
+    },
+    "keep": {
+      "level": 12,
+      "finish": 0
+    },
+    "quarry": {
+      "level": 9,
+      "finish": 0
+    }
+  },
+  "army": {
+    "infantry": 10957,
+    "archers": 7216,
+    "cavalry": 2799,
+    "wounded_infantry": 1494,
+    "wounded_archers": 984,
+    "wounded_cavalry": 381
+  },
+  "marching": {
+    "infantry": 500,
+    "archers": 0,
+    "cavalry": 0
+  },
+  "heroes": [
+    {
+      "id": "merlin",
+      "level": 1,
+      "unlocked": true
+    },
+    {
+      "id": "aldric",
+      "level": 1,
+      "unlocked": false
+    },
+    {
+      "id": "sylva",
+      "level": 1,
+      "unlocked": false
+    }
+  ],
+  "research": {
+    "metallurgy": {
+      "level": 0,
+      "max_level": 5
+    },
+    "archery": {
+      "level": 0,
+      "max_level": 5
+    },
+    "logistics": {
+      "level": 1,
+      "max_level": 5
+    }
+  },
+  "quests": [
+    {
+      "id": "dailyOrders",
+      "progress": 0,
+      "claimed": false
+    },
+    {
+      "id": "defeatRaiders",
+      "progress": 0,
+      "claimed": false
+    },
+    {
+      "id": "royalUpgrade",
+      "progress": 0,
+      "claimed": false
+    },
+    {
+      "id": "trainTroops",
+      "progress": 1,
+      "claimed": false
+    }
+  ],
+  "marches": [
+    {
+      "id": "4cd14297-3292-418f-81c0-93b290885a26",
+      "type": "gather",
+      "target_id": "res_0",
+      "target_name": "🌾 food",
+      "target_x": 46.02930052069032,
+      "target_y": 30.957191391261848,
+      "troops": {
+        "infantry": 500,
+        "archers": 0,
+        "cavalry": 0
+      },
+      "depart": 1798637013588,
+      "arrive": 1798637073588,
+      "status": "marching",
+      "power": 500.0
+    }
+  ],
+  "build_queue": [],
+  "notifications": [
+    {
+      "id": 1798637013545,
+      "text": "Defeat — regroup and train",
+      "time": 1798637013545,
+      "type": "error",
+      "read": false
+    }
+  ],
+  "map_resources": [
+    {
+      "id": "res_0",
+      "kind": "food",
+      "x": 46.02930052069032,
+      "y": 30.957191391261848,
+      "amount": 146302,
+      "level": 10,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_1",
+      "kind": "wood",
+      "x": 35.57652858618593,
+      "y": 64.16144137081392,
+      "amount": 107493,
+      "level": 1,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_2",
+      "kind": "stone",
+      "x": 39.412431726499975,
+      "y": 43.10943856842378,
+      "amount": 301101,
+      "level": 11,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_3",
+      "kind": "gold",
+      "x": 20.920959331464523,
+      "y": 72.53261069928581,
+      "amount": 171560,
+      "level": 4,
+      "icon": "💰"
+    },
+    {
+      "id": "res_4",
+      "kind": "food",
+      "x": 25.06613042586777,
+      "y": 60.94997191780136,
+      "amount": 387197,
+      "level": 12,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_5",
+      "kind": "wood",
+      "x": 17.971321353357947,
+      "y": 62.19691219986256,
+      "amount": 350559,
+      "level": 15,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_6",
+      "kind": "stone",
+      "x": 11.275855442565367,
+      "y": 47.91236374556068,
+      "amount": 346185,
+      "level": 16,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_7",
+      "kind": "gold",
+      "x": 50.51663475129301,
+      "y": 51.211836873819344,
+      "amount": 254146,
+      "level": 15,
+      "icon": "💰"
+    },
+    {
+      "id": "res_8",
+      "kind": "food",
+      "x": 10.208964632227351,
+      "y": 14.356703567988577,
+      "amount": 182055,
+      "level": 11,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_9",
+      "kind": "wood",
+      "x": 79.58545685817077,
+      "y": 89.49064021801043,
+      "amount": 156958,
+      "level": 9,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_10",
+      "kind": "stone",
+      "x": 15.07604591161262,
+      "y": 39.86551420336398,
+      "amount": 103863,
+      "level": 11,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_11",
+      "kind": "gold",
+      "x": 41.50625155615,
+      "y": 15.691839611919098,
+      "amount": 202461,
+      "level": 19,
+      "icon": "💰"
+    },
+    {
+      "id": "res_12",
+      "kind": "food",
+      "x": 18.34937273091496,
+      "y": 42.265009384153984,
+      "amount": 264228,
+      "level": 15,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_13",
+      "kind": "wood",
+      "x": 67.05885788234401,
+      "y": 28.498411148316368,
+      "amount": 349322,
+      "level": 11,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_14",
+      "kind": "stone",
+      "x": 10.26305053892551,
+      "y": 59.19192894841559,
+      "amount": 86940,
+      "level": 7,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_15",
+      "kind": "gold",
+      "x": 53.06385641143508,
+      "y": 82.40167855221621,
+      "amount": 98351,
+      "level": 14,
+      "icon": "💰"
+    },
+    {
+      "id": "res_16",
+      "kind": "food",
+      "x": 27.549644457124145,
+      "y": 9.73505839763703,
+      "amount": 191109,
+      "level": 18,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_17",
+      "kind": "wood",
+      "x": 20.99104012801803,
+      "y": 10.65289874388638,
+      "amount": 188198,
+      "level": 1,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_18",
+      "kind": "stone",
+      "x": 63.4128476602233,
+      "y": 51.15059975672433,
+      "amount": 124458,
+      "level": 8,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_19",
+      "kind": "gold",
+      "x": 25.03892021886904,
+      "y": 34.49513114542964,
+      "amount": 327546,
+      "level": 17,
+      "icon": "💰"
+    },
+    {
+      "id": "res_20",
+      "kind": "food",
+      "x": 45.84620158465024,
+      "y": 37.32310640661973,
+      "amount": 191815,
+      "level": 16,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_21",
+      "kind": "wood",
+      "x": 71.00415923705677,
+      "y": 40.275191597775674,
+      "amount": 372300,
+      "level": 4,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_22",
+      "kind": "stone",
+      "x": 48.92698431765368,
+      "y": 44.59809258283411,
+      "amount": 86648,
+      "level": 11,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_23",
+      "kind": "gold",
+      "x": 14.608212055460818,
+      "y": 80.93126427157664,
+      "amount": 365258,
+      "level": 1,
+      "icon": "💰"
+    },
+    {
+      "id": "res_24",
+      "kind": "food",
+      "x": 73.7955894606952,
+      "y": 72.07108113462441,
+      "amount": 114777,
+      "level": 20,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_25",
+      "kind": "wood",
+      "x": 54.16524792125653,
+      "y": 79.01819167393937,
+      "amount": 328739,
+      "level": 9,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_26",
+      "kind": "stone",
+      "x": 8.986577074850274,
+      "y": 63.925901774572395,
+      "amount": 159842,
+      "level": 14,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_27",
+      "kind": "gold",
+      "x": 79.49734964983247,
+      "y": 55.6895422907356,
+      "amount": 371107,
+      "level": 6,
+      "icon": "💰"
+    },
+    {
+      "id": "res_28",
+      "kind": "food",
+      "x": 8.612280358117598,
+      "y": 14.155450693618048,
+      "amount": 152641,
+      "level": 20,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_29",
+      "kind": "wood",
+      "x": 81.74554217065462,
+      "y": 91.4047661789379,
+      "amount": 144369,
+      "level": 7,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_30",
+      "kind": "stone",
+      "x": 74.53742090250198,
+      "y": 57.575619483156224,
+      "amount": 218451,
+      "level": 9,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_31",
+      "kind": "gold",
+      "x": 67.79443869011556,
+      "y": 28.125982287097468,
+      "amount": 356061,
+      "level": 10,
+      "icon": "💰"
+    },
+    {
+      "id": "res_32",
+      "kind": "food",
+      "x": 11.997878402652177,
+      "y": 76.08582740970773,
+      "amount": 101973,
+      "level": 12,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_33",
+      "kind": "wood",
+      "x": 32.44620095623183,
+      "y": 65.36291163262888,
+      "amount": 287363,
+      "level": 12,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_34",
+      "kind": "stone",
+      "x": 27.974739858353256,
+      "y": 30.111689058230777,
+      "amount": 223744,
+      "level": 9,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_35",
+      "kind": "gold",
+      "x": 91.90027876514968,
+      "y": 49.750219486679065,
+      "amount": 225628,
+      "level": 6,
+      "icon": "💰"
+    },
+    {
+      "id": "res_36",
+      "kind": "food",
+      "x": 20.25360204906404,
+      "y": 74.58285385827064,
+      "amount": 209984,
+      "level": 15,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_37",
+      "kind": "wood",
+      "x": 25.967098453973303,
+      "y": 47.14428716531472,
+      "amount": 109944,
+      "level": 9,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_38",
+      "kind": "stone",
+      "x": 10.900346813523916,
+      "y": 85.76287169850092,
+      "amount": 266214,
+      "level": 7,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_39",
+      "kind": "gold",
+      "x": 41.944054378914686,
+      "y": 17.878500959784954,
+      "amount": 294221,
+      "level": 11,
+      "icon": "💰"
+    },
+    {
+      "id": "res_40",
+      "kind": "food",
+      "x": 64.87311180084677,
+      "y": 78.33065309408185,
+      "amount": 336658,
+      "level": 19,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_41",
+      "kind": "wood",
+      "x": 87.01124963626656,
+      "y": 33.01499707630123,
+      "amount": 381613,
+      "level": 15,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_42",
+      "kind": "stone",
+      "x": 13.544863093102578,
+      "y": 23.13450781735802,
+      "amount": 334833,
+      "level": 18,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_43",
+      "kind": "gold",
+      "x": 58.99972597769966,
+      "y": 80.96464026697566,
+      "amount": 144199,
+      "level": 18,
+      "icon": "💰"
+    },
+    {
+      "id": "res_44",
+      "kind": "food",
+      "x": 77.19358689961479,
+      "y": 36.82999668143309,
+      "amount": 144600,
+      "level": 4,
+      "icon": "🌾"
+    },
+    {
+      "id": "res_45",
+      "kind": "wood",
+      "x": 36.25590244914863,
+      "y": 69.96127963453239,
+      "amount": 364433,
+      "level": 6,
+      "icon": "🪵"
+    },
+    {
+      "id": "res_46",
+      "kind": "stone",
+      "x": 13.017157375250708,
+      "y": 51.65390740061431,
+      "amount": 292768,
+      "level": 17,
+      "icon": "⛏️"
+    },
+    {
+      "id": "res_47",
+      "kind": "gold",
+      "x": 80.9150812004298,
+      "y": 35.57827342938708,
+      "amount": 372291,
+      "level": 11,
+      "icon": "💰"
+    }
+  ],
+  "map_players": [
+    {
+      "id": "p_0",
+      "name": "Ironfang 1",
+      "x": 29.52548702182465,
+      "y": 74.81903373271234,
+      "power": 2195,
+      "shield_until": 0
+    },
+    {
+      "id": "p_1",
+      "name": "Redclaw 2",
+      "x": 28.96546497207075,
+      "y": 30.286216949868553,
+      "power": 7821,
+      "shield_until": 0
+    },
+    {
+      "id": "p_2",
+      "name": "Ashen 3",
+      "x": 56.27018064543312,
+      "y": 71.55025500800878,
+      "power": 2638,
+      "shield_until": 0
+    },
+    {
+      "id": "p_3",
+      "name": "Dreadmoor 4",
+      "x": 26.034328107025097,
+      "y": 11.220392326082823,
+      "power": 7138,
+      "shield_until": 0
+    },
+    {
+      "id": "p_4",
+      "name": "Grimhold 5",
+      "x": 85.22834910032725,
+      "y": 32.164370829086465,
+      "power": 1605,
+      "shield_until": 0
+    },
+    {
+      "id": "p_5",
+      "name": "Skullcrag 6",
+      "x": 49.43574783770347,
+      "y": 22.49934569243123,
+      "power": 4623,
+      "shield_until": 0
+    },
+    {
+      "id": "p_6",
+      "name": "Bloodmoon 7",
+      "x": 85.88640345381921,
+      "y": 17.70655836751739,
+      "power": 2686,
+      "shield_until": 0
+    },
+    {
+      "id": "p_7",
+      "name": "Thornhide 8",
+      "x": 74.08637477715826,
+      "y": 73.60774231997172,
+      "power": 8463,
+      "shield_until": 0
+    },
+    {
+      "id": "p_8",
+      "name": "Ironfang 9",
+      "x": 71.69878458225952,
+      "y": 48.350081328302466,
+      "power": 5304,
+      "shield_until": 0
+    },
+    {
+      "id": "p_9",
+      "name": "Redclaw 10",
+      "x": 86.99005193508377,
+      "y": 41.79438055607946,
+      "power": 5234,
+      "shield_until": 0
+    }
+  ],
+  "raids_completed": 1,
+  "pvp_wins": 0,
+  "pvp_losses": 0,
+  "night": false,
+  "shield_until": 1798665813566,
+  "last_save": 1798636960902,
+  "last_tick": 1798637013901
+}
