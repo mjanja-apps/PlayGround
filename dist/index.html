@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Realm of Eldoria</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="game">
+  <!-- World -->
+  <div class="world" id="world">
+    <div class="grass"></div>
+    <div class="river"></div>
+    <div class="road"></div>
+    <div class="road two"></div>
+    <div class="mountain m1"></div>
+    <div class="mountain m2"></div>
+    <div class="mountain m3"></div>
+    <div class="house h1"></div>
+    <div class="house h2"></div>
+    <div class="house h3"></div>
+    <div class="tree t1"></div>
+    <div class="tree t2"></div>
+    <div class="tree t3"></div>
+    <div class="tree t4"></div>
+
+    <div class="castle-wrap" id="castle" title="Royal Keep">
+      <div class="tower l"></div>
+      <div class="tower r"></div>
+      <div class="keep"></div>
+      <div class="roof"></div>
+      <div class="door"></div>
+      <div class="window w1"></div>
+      <div class="window w2"></div>
+      <div class="flag"></div>
+    </div>
+    <div class="building-name">Royal Keep · Lv. <span id="keepLvl">12</span></div>
+
+    <div class="particles" id="particles"></div>
+  </div>
+
+  <!-- World map layer (hidden by default) -->
+  <div class="map-view" id="mapView">
+    <button id="mapClose" class="close" style="position:fixed;top:14px;right:18px;z-index:50">×</button>
+    <div id="mapLayer" class="map-layer"></div>
+  </div>
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="player">
+      <div class="portrait"></div>
+      <div class="player-info">
+        <div class="playername">Lady Rowan <span class="level">LV 12</span></div>
+        <div class="level-row">
+          <div class="xp-bar-wrap"><div class="xp-bar"></div></div>
+          <div class="level" id="playerLevel">LV 12</div>
+        </div>
+      </div>
+    </div>
+    <div class="resources">
+      <div class="res" data-res="food">
+        <div class="icon">🌾</div>
+        <div class="res-val"><b id="food">1.82M</b><small>+1.2K/h</small></div>
+        <div class="plus" title="Production">+</div>
+      </div>
+      <div class="res" data-res="wood">
+        <div class="icon">🪵</div>
+        <div class="res-val"><b id="wood">860K</b><small>+820/h</small></div>
+        <div class="plus" title="Production">+</div>
+      </div>
+      <div class="res" data-res="stone">
+        <div class="icon">⛏️</div>
+        <div class="res-val"><b id="stone">428K</b><small>+310/h</small></div>
+        <div class="plus" title="Production">+</div>
+      </div>
+      <div class="res" data-res="gold">
+        <div class="icon">💰</div>
+        <div class="res-val"><b id="gold">96.4K</b><small>+260/h</small></div>
+        <div class="plus" title="Production">+</div>
+      </div>
+    </div>
+    <div class="shield-bar" id="shieldTimer" style="margin-left:10px;padding:6px 10px;background:rgba(35,38,38,.9);border:1px solid #656957;border-radius:20px;font-size:11px;color:#e8cd82">No shield</div>
+  </div>
+
+  <!-- Right quick panel -->
+  <div class="rightpanel">
+    <button class="round" data-modal="army">⚔️</button>
+    <button class="round" data-modal="quests">📜<i class="badge">0</i></button>
+    <button class="round" data-modal="map">🗺️</button>
+    <button class="round" data-modal="marches">🚶</button>
+    <button class="round" data-modal="shop">🛒</button>
+  </div>
+
+  <button id="audio-toggle" title="Sound">🔊</button>
+
+  <button class="mail" data-modal="mail" data-count="3">✉</button>
+  <button id="night-toggle" title="Night mode">🌙</button>
+
+  <!-- Bottom nav -->
+  <div class="bottom">
+    <button class="navbtn selected" data-modal="kingdom"><span class="big">🏰</span><span>KINGDOM</span></button>
+    <button class="navbtn" data-modal="heroes"><span class="big">🛡️</span><span>HEROES</span></button>
+    <button class="navbtn" data-modal="castle"><span class="big">🏠</span><span>KEEP</span></button>
+    <button class="navbtn" data-modal="army"><span class="big">⚔️</span><span>ARMY</span></button>
+    <button class="navbtn" data-modal="map"><span class="big">🌍</span><span>WORLD</span></button>
+  </div>
+
+  <!-- Main modal -->
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <h2 id="modalTitle">Royal Keep</h2>
+      <button class="close" id="closeBtn">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid" id="modalGrid"></div>
+    </div>
+  </div>
+
+  <!-- Raid popup -->
+  <div class="raid-pop" id="raidPop">
+    <b id="raidTitle">Raid battle</b>
+    <div id="raidText"></div>
+    <button id="raidAction">Raid</button>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>

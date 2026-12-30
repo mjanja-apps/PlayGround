@@ -1,13 +1,13 @@
 {
   "player_name": "Lady Rowan",
   "level": 12,
-  "xp": 695,
+  "xp": 722,
   "xp_to_next": 1000,
   "resources": {
-    "food": 1762005,
-    "wood": 820003,
-    "stone": 428001,
-    "gold": 92401
+    "food": 1736005,
+    "wood": 806003,
+    "stone": 432001,
+    "gold": 96401
   },
   "storage_cap": {
     "food": 2000000,
@@ -22,50 +22,50 @@
     "gold": 250
   },
   "buildings": {
-    "barracks": {
-      "level": 1,
+    "infirm": {
+      "level": 3,
+      "finish": 0
+    },
+    "quarry": {
+      "level": 9,
       "finish": 0
     },
     "farm": {
       "level": 12,
       "finish": 0
     },
-    "lumber": {
-      "level": 10,
-      "finish": 0
-    },
     "wall": {
       "level": 1,
       "finish": 0
     },
-    "infirm": {
-      "level": 3,
+    "lumber": {
+      "level": 10,
+      "finish": 0
+    },
+    "barracks": {
+      "level": 1,
       "finish": 0
     },
     "range": {
       "level": 5,
       "finish": 0
     },
-    "market": {
-      "level": 4,
-      "finish": 0
-    },
     "keep": {
       "level": 12,
       "finish": 0
     },
-    "quarry": {
-      "level": 9,
+    "market": {
+      "level": 4,
       "finish": 0
     }
   },
   "army": {
-    "infantry": 10957,
-    "archers": 7216,
-    "cavalry": 2799,
-    "wounded_infantry": 1494,
-    "wounded_archers": 984,
-    "wounded_cavalry": 381
+    "infantry": 11115,
+    "archers": 7000,
+    "cavalry": 2716,
+    "wounded_infantry": 1837,
+    "wounded_archers": 1200,
+    "wounded_cavalry": 464
   },
   "marching": {
     "infantry": 500,
@@ -90,16 +90,16 @@
     }
   ],
   "research": {
-    "metallurgy": {
-      "level": 0,
-      "max_level": 5
-    },
     "archery": {
       "level": 0,
       "max_level": 5
     },
     "logistics": {
-      "level": 1,
+      "level": 2,
+      "max_level": 5
+    },
+    "metallurgy": {
+      "level": 0,
       "max_level": 5
     }
   },
@@ -111,7 +111,7 @@
     },
     {
       "id": "defeatRaiders",
-      "progress": 0,
+      "progress": 1,
       "claimed": false
     },
     {
@@ -121,7 +121,7 @@
     },
     {
       "id": "trainTroops",
-      "progress": 1,
+      "progress": 2,
       "claimed": false
     }
   ],
@@ -139,13 +139,44 @@
         "cavalry": 0
       },
       "depart": 1798637013588,
-      "arrive": 1798637073588,
+      "arrive": 1798637202149,
+      "status": "done",
+      "power": 500.0
+    },
+    {
+      "id": "48d5214a-f1a1-4ccc-9528-b19e65bb6a77",
+      "type": "gather",
+      "target_id": "res_0",
+      "target_name": "🌾 food",
+      "target_x": 46.02930052069032,
+      "target_y": 30.957191391261848,
+      "troops": {
+        "infantry": 500,
+        "archers": 0,
+        "cavalry": 0
+      },
+      "depart": 1798637495671,
+      "arrive": 1798637555671,
       "status": "marching",
       "power": 500.0
     }
   ],
   "build_queue": [],
   "notifications": [
+    {
+      "id": 1798637495634,
+      "text": "Victory at Eldwood",
+      "time": 1798637495634,
+      "type": "success",
+      "read": false
+    },
+    {
+      "id": 1798637202150,
+      "text": "Gathered 20.0K resources from 🌾 food",
+      "time": 1798637202150,
+      "type": "success",
+      "read": false
+    },
     {
       "id": 1798637013545,
       "text": "Defeat — regroup and train",
@@ -160,7 +191,7 @@
       "kind": "food",
       "x": 46.02930052069032,
       "y": 30.957191391261848,
-      "amount": 146302,
+      "amount": 126302,
       "level": 10,
       "icon": "🌾"
     },
@@ -670,11 +701,11 @@
       "shield_until": 0
     }
   ],
-  "raids_completed": 1,
+  "raids_completed": 2,
   "pvp_wins": 0,
   "pvp_losses": 0,
   "night": false,
-  "shield_until": 1798665813566,
+  "shield_until": 1798666295652,
   "last_save": 1798636960902,
-  "last_tick": 1798637013901
+  "last_tick": 1798637496460
 }

@@ -1,4 +1,4 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
-exec ./target/debug/eldor
+exec env PORT=3002 ./target/debug/eldor

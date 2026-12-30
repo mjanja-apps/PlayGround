@@ -22,6 +22,10 @@ struct ServerState {
     inner: AppState,
 }
 
+async fn get_data() -> Json<GameData> {
+    Json(game_data())
+}
+
 async fn get_state(State(server): State<ServerState>) -> Json<GameState> {
     let state = server.inner.read().await;
     Json(state.clone())
@@ -219,6 +223,7 @@ async fn main() {
         .route("/", get(serve_index))
         .route("/style.css", get(serve_css))
         .route("/game.js", get(serve_js))
+        .route("/api/data", get(get_data))
         .route("/api/state", get(get_state))
         .route("/api/upgrade", post(post_upgrade))
         .route("/api/claim_build/:id", post(post_claim_build))
@@ -235,7 +240,11 @@ async fn main() {
         .layer(CorsLayer::permissive())
         .with_state(server);
 
-    let addr = SocketAddr::from(([0, 0, 0, 0], 3002));
+    let port = std::env::var("PORT")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(3002);
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
     println!("Realm of Eldoria server listening on http://{}", addr);
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
     axum::serve(listener, app).await.unwrap();

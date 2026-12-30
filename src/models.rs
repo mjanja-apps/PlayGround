@@ -270,3 +270,222 @@ pub const RESEARCH_DATA: &[(&str, &str, &str, &str, u64, u64, u64, u64, u32, u32
     ("metallurgy", "Metallurgy", "⚒️", "+10% cavalry power", 0, 0, 60000, 30000, 400, 5),
     ("archery", "Advanced Archery", "🏹", "+10% archer power", 70000, 30000, 0, 0, 350, 5),
 ];
+
+/* ==================== GameData — all constants served to frontend ==================== */
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BuildingDef {
+    pub key: String,
+    pub name: String,
+    pub icon: String,
+    pub produces: String,
+    pub cost_mul: f64,
+    pub base_time: u32,
+    pub time_mul: f64,
+    pub max_level: u32,
+    pub unlock_level: u32,
+    pub prod_per_level: u64,
+    pub base_cost: Resources,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TroopDef {
+    pub key: String,
+    pub name: String,
+    pub icon: String,
+    pub cost: u64,
+    pub cost_resource: String,
+    pub power: f64,
+    pub hp: u64,
+    pub unlock_level: u32,
+    pub train_time: u32,
+    pub count: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RaidDef {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    pub level: u32,
+    pub min_power: u64,
+    pub rewards: Resources,
+    pub xp: u32,
+    pub travel: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HeroDef {
+    pub id: String,
+    pub name: String,
+    pub icon: String,
+    pub role: String,
+    pub skill: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QuestDef {
+    pub id: String,
+    pub name: String,
+    pub r#type: String,
+    pub target: String,
+    pub need: u32,
+    pub reward_food: u64,
+    pub reward_wood: u64,
+    pub reward_xp: u32,
+    pub repeatable: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ResearchDef {
+    pub key: String,
+    pub name: String,
+    pub icon: String,
+    pub desc: String,
+    pub cost_food: u64,
+    pub cost_wood: u64,
+    pub cost_stone: u64,
+    pub cost_gold: u64,
+    pub time: u32,
+    pub max_level: u32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct GameData {
+    pub buildings: Vec<BuildingDef>,
+    pub troops: Vec<TroopDef>,
+    pub raids: Vec<RaidDef>,
+    pub heroes: Vec<HeroDef>,
+    pub quests: Vec<QuestDef>,
+    pub research: Vec<ResearchDef>,
+    pub resource_keys: Vec<String>,
+    pub resource_icons: Vec<[String; 2]>,
+}
+
+pub fn game_data() -> GameData {
+    let base_costs: &[(&str, Resources)] = &[
+        ("keep", Resources { wood: 20000, stone: 12000, ..Default::default() }),
+        ("farm", Resources { wood: 5000, stone: 2000, ..Default::default() }),
+        ("lumber", Resources { wood: 4000, stone: 1500, ..Default::default() }),
+        ("quarry", Resources { wood: 6000, stone: 3000, ..Default::default() }),
+        ("market", Resources { wood: 9000, gold: 5000, ..Default::default() }),
+        ("range", Resources { wood: 11000, stone: 6000, ..Default::default() }),
+        ("infirm", Resources { wood: 3500, stone: 2500, ..Default::default() }),
+        ("barracks", Resources { wood: 7000, food: 6000, ..Default::default() }),
+        ("wall", Resources { stone: 15000, wood: 8000, ..Default::default() }),
+    ];
+
+    let buildings: Vec<BuildingDef> = BUILDING_DATA.iter().map(|(key, name, icon, produces, cost_mul, base_time, time_mul, max_level, unlock_level, prod)| {
+        let base_cost = base_costs.iter().find(|(k, _)| *k == *key).map(|(_, c)| c.clone()).unwrap_or_default();
+        BuildingDef {
+            key: key.to_string(),
+            name: name.to_string(),
+            icon: icon.to_string(),
+            produces: produces.to_string(),
+            cost_mul: *cost_mul,
+            base_time: *base_time,
+            time_mul: *time_mul,
+            max_level: *max_level,
+            unlock_level: *unlock_level,
+            prod_per_level: *prod,
+            base_cost,
+        }
+    }).collect();
+
+    let troops: Vec<TroopDef> = TROOP_DATA.iter().map(|(key, name, icon, cost, power, hp, unlock, train)| {
+        let cost_resource = match *key {
+            "infantry" => "food",
+            "archers" => "wood",
+            "cavalry" => "gold",
+            _ => "food",
+        };
+        TroopDef {
+            key: key.to_string(),
+            name: name.to_string(),
+            icon: icon.to_string(),
+            cost: *cost,
+            cost_resource: cost_resource.to_string(),
+            power: *power,
+            hp: *hp,
+            unlock_level: *unlock,
+            train_time: *train,
+            count: match *key { "infantry" => 500, "archers" => 400, "cavalry" => 100, _ => 100 },
+        }
+    }).collect();
+
+    let raids: Vec<RaidDef> = RAID_TARGETS.iter().map(|(id, name, icon, level, min_power, rewards_str, xp, travel)| {
+        RaidDef {
+            id: id.to_string(),
+            name: name.to_string(),
+            icon: icon.to_string(),
+            level: *level,
+            min_power: *min_power,
+            rewards: parse_rewards_static(rewards_str),
+            xp: *xp,
+            travel: *travel,
+        }
+    }).collect();
+
+    let heroes: Vec<HeroDef> = HERO_DATA.iter().map(|(id, name, icon, role, skill)| {
+        HeroDef {
+            id: id.to_string(),
+            name: name.to_string(),
+            icon: icon.to_string(),
+            role: role.to_string(),
+            skill: skill.to_string(),
+        }
+    }).collect();
+
+    let quests: Vec<QuestDef> = QUEST_TEMPLATES.iter().map(|(id, name, typ, target, need, reward_food, reward_wood, xp, repeatable)| {
+        QuestDef {
+            id: id.to_string(),
+            name: name.to_string(),
+            r#type: typ.to_string(),
+            target: target.to_string(),
+            need: *need,
+            reward_food: *reward_food,
+            reward_wood: *reward_wood,
+            reward_xp: *xp,
+            repeatable: *repeatable,
+        }
+    }).collect();
+
+    let research: Vec<ResearchDef> = RESEARCH_DATA.iter().map(|(key, name, icon, desc, cf, cw, cs, cg, time, max)| {
+        ResearchDef {
+            key: key.to_string(),
+            name: name.to_string(),
+            icon: icon.to_string(),
+            desc: desc.to_string(),
+            cost_food: *cf,
+            cost_wood: *cw,
+            cost_stone: *cs,
+            cost_gold: *cg,
+            time: *time,
+            max_level: *max,
+        }
+    }).collect();
+
+    GameData {
+        buildings,
+        troops,
+        raids,
+        heroes,
+        quests,
+        research,
+        resource_keys: RESOURCE_KEYS.iter().map(|s| s.to_string()).collect(),
+        resource_icons: RESOURCE_ICONS.iter().map(|(k, v)| vec![k.to_string(), v.to_string()].try_into().unwrap_or(["".to_string(), "".to_string()])).collect(),
+    }
+}
+
+fn parse_rewards_static(s: &str) -> Resources {
+    let mut r = Resources::default();
+    for part in s.split(',') {
+        let kv: Vec<&str> = part.split(':').collect();
+        if kv.len() == 2 {
+            if let Ok(v) = kv[1].parse::<u64>() {
+                r.add(kv[0], v);
+            }
+        }
+    }
+    r
+}
